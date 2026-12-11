@@ -29,7 +29,9 @@
     │   ├── plan_semantics_check.py
     │   ├── render_policies.py
     │   ├── ram_boundary_check.py
+    │   ├── ac_request_check.py      # AC2/AC3 请求级判定表
     │   ├── write_manifest.py
+    │   ├── write_evidence_manifest.py
     │   └── verify_manifest.py
     ├── tests/                       # unittest，从零可跑
     ├── evidence/                    # 运行日志与清单
@@ -43,7 +45,7 @@
 | `alicloud_kms_key.app` | `alias/{prefix}-{env}-app` | 应用层字段加密：TOTP 密钥、第三方令牌 | 开启 | 30 天 |
 | `alicloud_kms_key.secrets` | `alias/{prefix}-{env}-secrets` | 凭据管家（KMS Secret）加密 | 开启 | 30 天 |
 
-三者都是 `Aliyun_AES_256` / `ENCRYPT/DECRYPT@@` 的对称密钥。轮换周期由变量 `rotation_interval` 控制，
+三者都是 `Aliyun_AES_256` / `ENCRYPT/DECRYPT` 的对称密钥。轮换周期由变量 `rotation_interval` 控制，
 默认 `365d`；模块把它同时写进 `rotation_interval` 与 `automatic_rotation = "Enabled"`。
 删除一律走「计划删除」：`pending_window_in_days = 30`，即删除后仍有 30 天可撤销（见第 8 节）。
 
@@ -59,7 +61,7 @@
 | `alert_webhook_url` | 是 | — | 告警 webhook 地址，sensitive |
 | `secret_values` | 否 | `{}` | 调用方显式传入的凭据值，sensitive |
 | `secret_name_separator` | 否 | `/` | 凭据名分隔符，只允许 `/`、`-`、`_` |
-| `generated_secret_length` | 否 | `32` | 生成凭据长度，16–64 |
+| `generated_secret_length` | 否 | `48` | 生成凭据长度，16–64；random provider 使用 crypto/rand |
 | `region` | 否 | `cn-hangzhou` | 用于拼 ARN |
 | `account_id` | 否 | `` | ARN 账号段，留空时用 `*`（同账号语义） |
 | `tags` | 否 | `{}` | 追加标签 |
@@ -79,6 +81,7 @@
 | `alert_webhook_url` | `mbrspace/dev/alert_webhook_url` | 变量 `alert_webhook_url` 传入 | 告警 webhook |
 
 优先级：`random_password` 生成值 < `secret_values` 显式传入 < `alert_webhook_url` 变量。
+`random_password` 由 Terraform random provider 以 crypto/rand 生成，默认 48 字符（16–64 可调），生成的明文只进 state。
 示例（虚构占位）：`alert_webhook_url = "https://alert-hook.invalid/webhook/mbrspace-dev"`，使用 `.invalid` 保留域。
 凭据条目都用 `encryption_key_id = alicloud_kms_key.secrets.id` 加密，初始版本 `version_id = "v1"`，
 删除保留期 `recovery_window_in_days = 30`。明文只出现在 Terraform state 中，模块输出不含明文。
@@ -93,13 +96,13 @@
 没有 `kms:CreateKey`、`kms:ScheduleKeyDeletion`、`kms:PutSecretValue`，也没有任何跨环境通配。
 
 **运维角色**（`ops_role_name`）可以管理密钥（列举、别名、启停、计划删除/取消删除、轮换策略、标签、密钥策略）
-和凭据元数据与版本（`DescribeSecret`、`PutSecretValue`、`UpdateSecretVersionStage` 等），
-但被两条显式 Deny 挡住：
+和凭据（`GetSecretValue`、`DescribeSecret`、`PutSecretValue`、`UpdateSecretVersionStage` 等，限本环境前缀），
+只有一条显式 Deny：
 
-- Deny `kms:Decrypt` / `GenerateDataKey` / `GenerateDataKeyWithoutPlaintext` / `ReEncryptFrom` / `ReEncryptTo` on `cmk_app`；
-- Deny `kms:GetSecretValue` on 本环境全部凭据。
+- Deny `kms:Decrypt` / `GenerateDataKey` / `GenerateDataKeyWithoutPlaintext` / `ReEncryptFrom` / `ReEncryptTo` on `cmk_app`。
 
-显式 Deny 优先于任何 Allow，所以即便后续给运维补了宽泛的 Allow，读取 `cmk_app` 明文这条路仍然关闭。
+题面只要求「运维可管理密钥但不可解 cmk_app」，因此不对凭据读取额外加码；显式 Deny 优先于任何 Allow，
+即便后续给运维补了宽泛的 Allow，读取 `cmk_app` 明文这条路仍然关闭。
 
 ## 6. 运行与测试
 
@@ -122,6 +125,7 @@
     python scripts/plan_semantics_check.py
     python scripts/render_policies.py
     python scripts/ram_boundary_check.py
+    python scripts/ac_request_check.py      # AC2/AC3 请求级判定表（离线）
 
     # 4) 自动化测试
     python -m unittest discover -s tests -v
@@ -140,8 +144,8 @@
 | AC | 要求 | 证据位置 |
 | --- | --- | --- |
 | AC1 | plan 中 3 个主密钥均开启自动轮换、删除等待 30 天 | `evidence/04-plan-offline.log`（真实 `terraform plan`，19 个资源，`automatic_rotation = "Enabled"` / `rotation_interval = "365d"` / `pending_window_in_days = 30`）；`evidence/05-plan-semantics.log` |
-| AC2 | 运维角色解 `cmk_app` 无权限 | `evidence/06-ram-boundary.log`（`ops` 对 `cmk_app` 的 `kms:Decrypt` 求值为 `Deny`）；`evidence/ram-evaluation.json` |
-| AC3 | 应用角色读本环境凭据可、读他环境被拒 | 同上日志中的 `app` 用例：`secret/mbrspace/dev/db_password` → `Allow`，`secret/mbrspace/prod/db_password` → `ImplicitDeny` |
+| AC2 | 运维角色解 `cmk_app` 无权限 | `evidence/06-ram-boundary.log`（`ops` 对 `cmk_app` 的 `kms:Decrypt` 求值为 `Deny`）、`evidence/09-ac-requests.log`（请求级：ops 解 cmk_app → Deny / 云上等价 `AccessDenied`；ops 读本环境凭据 → Allow）；`evidence/ram-evaluation.json` |
+| AC3 | 应用角色读本环境凭据可、读他环境被拒 | `evidence/06-ram-boundary.log` 与 `evidence/09-ac-requests.log` 中的 `app` 用例：`secret/mbrspace/dev/db_password` → `Allow`，`secret/mbrspace/prod/db_password` → `ImplicitDeny`（云上等价 `AccessDenied`） |
 | AC4 | README 两段回滚说明 | 第 8 节（取消计划删除）、第 9 节（凭据版本回退） |
 
 说明：本机没有云凭据，也没有真实阿里云账号，因此 AC2 / AC3 的「日志」来自对模块渲染出的 RAM 策略
@@ -203,7 +207,7 @@ Terraform 侧配套动作：如果是误删，先把 `alicloud_kms_key` 资源�
 - `terraform fmt -check -recursive` 通过；
 - `modules/kms` 与 `envs/dev` 的 `init -backend=false` + `validate` 均为 Success，无 warning；
 - `envs/dev` 离线 plan 成功，19 个资源待创建，三个 CMK 的轮换与删除等待期字段如 AC1 所述；
-- 源码级语义断言、RAM 边界正反断言、策略渲染、unittest 全部通过。
+- 源码级语义断言、RAM 边界正反断言、请求级判定表（`evidence/09-ac-requests.log`）、策略渲染、unittest 全部通过。
 
 未验证（需要云凭据，本单不具备）：真实 `apply`、云上真实的 `AccessDenied` 响应、真实轮换事件。
 本 README 与证据目录不包含任何伪造的云上调用日志；AC2 / AC3 的结论限于策略语义层面，并已在第 7 节标注。

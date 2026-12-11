@@ -1,5 +1,5 @@
 # command: python scripts/ram_boundary_check.py
-# generated: 2026-12-11T21:24:39+08:00
+# generated: 2026-12-11T21:51:14+08:00
 RAM 策略边界正反断言（策略来自 modules/kms/policies/*.json.tftpl 渲染，本地求值）
 region=cn-hangzhou account=1099887766554433 prefix=mbrspace
 
@@ -16,7 +16,7 @@ region=cn-hangzhou account=1099887766554433 prefix=mbrspace
 [PASS] ops-cmk-app-generate-data-key              env=dev  role=ops expected=Deny         actual=Deny         stmt=2
 [PASS] ops-cmk-app-reencrypt                      env=dev  role=ops expected=Deny         actual=Deny         stmt=2
 [PASS] ops-cmk-data-decrypt                       env=dev  role=ops expected=ImplicitDeny actual=ImplicitDeny stmt=None
-[PASS] ops-secret-dev-get                         env=dev  role=ops expected=Deny         actual=Deny         stmt=3
+[PASS] ops-secret-dev-get                         env=dev  role=ops expected=Allow        actual=Allow        stmt=1
 [PASS] ops-cmk-app-describe                       env=dev  role=ops expected=Allow        actual=Allow        stmt=0
 [PASS] ops-cmk-app-schedule-deletion              env=dev  role=ops expected=Allow        actual=Allow        stmt=0
 [PASS] ops-cmk-app-cancel-deletion                env=dev  role=ops expected=Allow        actual=Allow        stmt=0
@@ -24,6 +24,6 @@ region=cn-hangzhou account=1099887766554433 prefix=mbrspace
 [PASS] ops-secret-version-stage                   env=dev  role=ops expected=Allow        actual=Allow        stmt=1
 [PASS] ops-create-key                             env=dev  role=ops expected=ImplicitDeny actual=ImplicitDeny stmt=None
 
-evaluation: E:\AI接单\Clawhunt-2\delivery\work\3138\release\evidence\ram-evaluation.json
+evaluation: evidence/ram-evaluation.json
 RESULT: PASS cases=20 failed=0
 CHECK_EXIT=0

@@ -94,7 +94,7 @@ CASES = [
     ("ops-cmk-app-generate-data-key", "dev", "ops", "kms:GenerateDataKey", KEY_ARNS["app"], "Deny", "运维角色生成应用层数据密钥被 Deny"),
     ("ops-cmk-app-reencrypt", "dev", "ops", "kms:ReEncryptFrom", KEY_ARNS["app"], "Deny", "运维角色重加密来源被 Deny"),
     ("ops-cmk-data-decrypt", "dev", "ops", "kms:Decrypt", KEY_ARNS["data"], "ImplicitDeny", "运维角色无任何解密切口"),
-    ("ops-secret-dev-get", "dev", "ops", "kms:GetSecretValue", SECRET_ARN["dev"], "Deny", "运维角色不可读凭据明文"),
+    ("ops-secret-dev-get", "dev", "ops", "kms:GetSecretValue", SECRET_ARN["dev"], "Allow", "运维角色可读本环境凭据（题面只限制 cmk_app 解密）"),
     ("ops-cmk-app-describe", "dev", "ops", "kms:DescribeKey", KEY_ARNS["app"], "Allow", "运维角色可查看密钥元数据"),
     ("ops-cmk-app-schedule-deletion", "dev", "ops", "kms:ScheduleKeyDeletion", KEY_ARNS["app"], "Allow", "运维角色可计划删除"),
     ("ops-cmk-app-cancel-deletion", "dev", "ops", "kms:CancelKeyDeletion", KEY_ARNS["app"], "Allow", "运维角色可取消计划删除（回滚）"),
@@ -166,7 +166,11 @@ def main(argv=None):
     json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print("")
-    print("evaluation: %s" % json_path)
+    try:
+        shown = json_path.resolve().relative_to(root)
+    except ValueError:
+        shown = json_path
+    print("evaluation: %s" % shown.as_posix())
     print("RESULT: %s cases=%d failed=%d" % ("PASS" if failed == 0 else "FAIL", len(results), failed))
     return 0 if failed == 0 else 1
 

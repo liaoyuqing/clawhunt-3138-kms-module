@@ -1,7 +1,7 @@
 # command: python -m unittest discover -s tests -v
-# generated: 2026-12-11T21:24:40+08:00
+# generated: 2026-12-11T21:51:15+08:00
 python.exe : test_inventory_has_five_rows (test_docs.DocsTest.test_inventory_has_five_rows) ... ok
-At D:\tf3138\make_evidence.ps1:51 char:9
+At D:\tf3138\make_evidence.ps1:54 char:9
 + $out = (& python -m unittest discover -s tests -v 2>&1 | Out-String); ...
 +         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (test_inventory_...ve_rows) ... ok:String) [], RemoteException
@@ -35,8 +35,8 @@ test_app_policy_cannot_manage_keys (test_policies_render.PoliciesRenderTest.test
 test_app_policy_covers_three_keys (test_policies_render.PoliciesRenderTest.test_app_policy_covers_three_keys) ... ok
 test_missing_variable_raises (test_policies_render.PoliciesRenderTest.test_missing_variable_raises) ... ok
 test_no_leftover_interpolation (test_policies_render.PoliciesRenderTest.test_no_leftover_interpolation) ... ok
-test_ops_policy_has_two_explicit_denies (test_policies_render.PoliciesRenderTest.test_ops_policy_has_two_explicit_denie
-s) ... ok
+test_ops_policy_only_denies_app_decrypt (test_policies_render.PoliciesRenderTest.test_ops_policy_only_denies_app_decryp
+t) ... ok
 test_secret_prefix_is_environment_scoped (test_policies_render.PoliciesRenderTest.test_secret_prefix_is_environment_sco
 ped) ... ok
 test_validate_document_reports_bad_effect (test_policies_render.PoliciesRenderTest.test_validate_document_reports_bad_e
@@ -59,7 +59,7 @@ test_unrelated_action_is_implicit_deny (test_ram_boundary.RamBoundaryTest.test_u
 k
 
 ----------------------------------------------------------------------
-Ran 39 tests in 0.091s
+Ran 39 tests in 0.151s
 
 OK
 UNITTEST_EXIT=0

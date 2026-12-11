@@ -32,6 +32,7 @@
     {
       "Effect": "Allow",
       "Action": [
+        "kms:GetSecretValue",
         "kms:DescribeSecret",
         "kms:ListSecrets",
         "kms:ListSecretVersionIds",
@@ -54,15 +55,6 @@
       ],
       "Resource": [
         "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002"
-      ]
-    },
-    {
-      "Effect": "Deny",
-      "Action": [
-        "kms:GetSecretValue"
-      ],
-      "Resource": [
-        "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/prod/*"
       ]
     }
   ]

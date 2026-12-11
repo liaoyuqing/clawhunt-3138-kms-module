@@ -75,6 +75,7 @@
           {
             "Effect": "Allow",
             "Action": [
+              "kms:GetSecretValue",
               "kms:DescribeSecret",
               "kms:ListSecrets",
               "kms:ListSecretVersionIds",
@@ -97,15 +98,6 @@
             ],
             "Resource": [
               "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002"
-            ]
-          },
-          {
-            "Effect": "Deny",
-            "Action": [
-              "kms:GetSecretValue"
-            ],
-            "Resource": [
-              "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/dev/*"
             ]
           }
         ]
@@ -172,6 +164,7 @@
           {
             "Effect": "Allow",
             "Action": [
+              "kms:GetSecretValue",
               "kms:DescribeSecret",
               "kms:ListSecrets",
               "kms:ListSecretVersionIds",
@@ -194,15 +187,6 @@
             ],
             "Resource": [
               "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002"
-            ]
-          },
-          {
-            "Effect": "Deny",
-            "Action": [
-              "kms:GetSecretValue"
-            ],
-            "Resource": [
-              "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/prod/*"
             ]
           }
         ]
@@ -372,11 +356,11 @@
       "role": "ops",
       "action": "kms:GetSecretValue",
       "resource": "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/dev/db_password",
-      "expected": "Deny",
-      "actual": "Deny",
-      "statement": 3,
+      "expected": "Allow",
+      "actual": "Allow",
+      "statement": 1,
       "ok": true,
-      "note": "运维角色不可读凭据明文"
+      "note": "运维角色可读本环境凭据（题面只限制 cmk_app 解密）"
     },
     {
       "id": "ops-cmk-app-describe",

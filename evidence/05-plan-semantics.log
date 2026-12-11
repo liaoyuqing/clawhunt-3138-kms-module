@@ -1,5 +1,5 @@
 # command: python scripts/plan_semantics_check.py
-# generated: 2026-12-11T21:24:39+08:00
+# generated: 2026-12-11T21:51:13+08:00
 KMS 模块源码级语义断言（source-level，无云凭据，不执行 terraform plan/apply）
 root: E:\AI接单\Clawhunt-2\delivery\work\3138\release
 

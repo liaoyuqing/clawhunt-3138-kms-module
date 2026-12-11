@@ -38,11 +38,13 @@ class PoliciesRenderTest(unittest.TestCase):
         for forbidden in ("kms:CreateKey", "kms:ScheduleKeyDeletion", "kms:PutSecretValue"):
             self.assertNotIn(forbidden, actions)
 
-    def test_ops_policy_has_two_explicit_denies(self):
+    def test_ops_policy_only_denies_app_decrypt(self):
         denies = [s for s in self.dev["ops"][1]["Statement"] if s["Effect"] == "Deny"]
-        self.assertEqual(2, len(denies))
+        self.assertEqual(1, len(denies))
         self.assertIn("kms:Decrypt", denies[0]["Action"])
-        self.assertEqual(["kms:GetSecretValue"], denies[1]["Action"])
+        self.assertNotIn("kms:GetSecretValue", denies[0]["Action"])
+        allowed = {a for s in self.dev["ops"][1]["Statement"] if s["Effect"] == "Allow" for a in s["Action"]}
+        self.assertIn("kms:GetSecretValue", allowed)
 
     def test_secret_prefix_is_environment_scoped(self):
         dev_resource = self.dev["app"][1]["Statement"][1]["Resource"][0]

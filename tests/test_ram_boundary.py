@@ -40,7 +40,8 @@ class RamBoundaryTest(unittest.TestCase):
     def test_ops_can_manage_but_not_read(self):
         self.assertEqual("Allow", self.results["ops-cmk-app-schedule-deletion"]["actual"])
         self.assertEqual("Allow", self.results["ops-secret-version-stage"]["actual"])
-        self.assertEqual("Deny", self.results["ops-secret-dev-get"]["actual"])
+        self.assertEqual("Allow", self.results["ops-secret-dev-get"]["actual"])
+        self.assertEqual(1, self.results["ops-secret-dev-get"]["statement"])
 
     def test_deny_precedence_over_allow(self):
         document = {

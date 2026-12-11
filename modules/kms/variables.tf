@@ -65,8 +65,8 @@ variable "secret_name_separator" {
 
 variable "generated_secret_length" {
   type        = number
-  description = "random_password 生成的凭据长度。"
-  default     = 32
+  description = "random_password 生成的凭据长度（random provider 用 crypto/rand 生成）。"
+  default     = 48
 
   validation {
     condition     = var.generated_secret_length >= 16 && var.generated_secret_length <= 64

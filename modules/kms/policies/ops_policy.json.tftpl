@@ -32,6 +32,7 @@
     {
       "Effect": "Allow",
       "Action": [
+        "kms:GetSecretValue",
         "kms:DescribeSecret",
         "kms:ListSecrets",
         "kms:ListSecretVersionIds",
@@ -54,15 +55,6 @@
       ],
       "Resource": [
         "${key_arn_app}"
-      ]
-    },
-    {
-      "Effect": "Deny",
-      "Action": [
-        "kms:GetSecretValue"
-      ],
-      "Resource": [
-        "${secret_arn_prefix}*"
       ]
     }
   ]
