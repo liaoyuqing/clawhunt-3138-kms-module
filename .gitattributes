@@ -1,0 +1,5 @@
+# 交付物按字节保真：禁用行尾自动转换，避免 Windows 检出把 LF 改成 CRLF 后
+# 与 MANIFEST.sha256 记录的校验和不一致（匿名复跑的人多半也在 Windows 上）。
+* -text
+*.png binary
+*.jpg binary
