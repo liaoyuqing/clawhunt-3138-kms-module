@@ -1,0 +1,26 @@
+{
+  "Version": "1",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey"
+      ],
+      "Resource": [
+        "${key_arn_data}",
+        "${key_arn_app}",
+        "${key_arn_secrets}"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "kms:GetSecretValue"
+      ],
+      "Resource": [
+        "${secret_arn_prefix}*"
+      ]
+    }
+  ]
+}

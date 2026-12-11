@@ -1,0 +1,9 @@
+.terraform/
+*.tfstate
+*.tfstate.backup
+crash.log
+crash.*.log
+__pycache__/
+*.pyc
+*.tfvars.json
+.DS_Store

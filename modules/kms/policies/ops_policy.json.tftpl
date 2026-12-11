@@ -1,0 +1,69 @@
+{
+  "Version": "1",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "kms:ListKeys",
+        "kms:DescribeKey",
+        "kms:ListAliases",
+        "kms:CreateAlias",
+        "kms:UpdateAlias",
+        "kms:DeleteAlias",
+        "kms:EnableKey",
+        "kms:DisableKey",
+        "kms:ScheduleKeyDeletion",
+        "kms:CancelKeyDeletion",
+        "kms:UpdateRotationPolicy",
+        "kms:TagResource",
+        "kms:UntagResource",
+        "kms:ListResourceTags",
+        "kms:GetKeyPolicy",
+        "kms:PutKeyPolicy",
+        "kms:DescribeKeyVersion",
+        "kms:ListKeyVersions"
+      ],
+      "Resource": [
+        "${key_arn_data}",
+        "${key_arn_app}",
+        "${key_arn_secrets}"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "kms:DescribeSecret",
+        "kms:ListSecrets",
+        "kms:ListSecretVersionIds",
+        "kms:UpdateSecretVersionStage",
+        "kms:PutSecretValue",
+        "kms:UpdateSecret"
+      ],
+      "Resource": [
+        "${secret_arn_prefix}*"
+      ]
+    },
+    {
+      "Effect": "Deny",
+      "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey",
+        "kms:GenerateDataKeyWithoutPlaintext",
+        "kms:ReEncryptFrom",
+        "kms:ReEncryptTo"
+      ],
+      "Resource": [
+        "${key_arn_app}"
+      ]
+    },
+    {
+      "Effect": "Deny",
+      "Action": [
+        "kms:GetSecretValue"
+      ],
+      "Resource": [
+        "${secret_arn_prefix}*"
+      ]
+    }
+  ]
+}

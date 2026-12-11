@@ -1,0 +1,71 @@
+# command: python scripts/plan_semantics_check.py
+# generated: 2026-12-11T21:24:39+08:00
+KMS 模块源码级语义断言（source-level，无云凭据，不执行 terraform plan/apply）
+root: E:\AI接单\Clawhunt-2\delivery\work\3138\release
+
+[PASS] keys.count                                 alicloud_kms_key 资源 = ['app', 'data', 'secrets']（期望 ['app', 'data', 'secrets']）
+[PASS] key.app.automatic_rotation                 automatic_rotation = "Enabled"
+[PASS] key.app.rotation_interval                  rotation_interval = var.rotation_interval
+[PASS] key.app.pending_window                     pending_window_in_days = 30
+[PASS] key.app.key_spec                           key_spec = "Aliyun_AES_256"
+[PASS] key.app.key_usage                          key_usage = "ENCRYPT/DECRYPT"
+[PASS] key.data.automatic_rotation                automatic_rotation = "Enabled"
+[PASS] key.data.rotation_interval                 rotation_interval = var.rotation_interval
+[PASS] key.data.pending_window                    pending_window_in_days = 30
+[PASS] key.data.key_spec                          key_spec = "Aliyun_AES_256"
+[PASS] key.data.key_usage                         key_usage = "ENCRYPT/DECRYPT"
+[PASS] key.secrets.automatic_rotation             automatic_rotation = "Enabled"
+[PASS] key.secrets.rotation_interval              rotation_interval = var.rotation_interval
+[PASS] key.secrets.pending_window                 pending_window_in_days = 30
+[PASS] key.secrets.key_spec                       key_spec = "Aliyun_AES_256"
+[PASS] key.secrets.key_usage                      key_usage = "ENCRYPT/DECRYPT"
+[PASS] var.prefix                                 variable 'prefix' 存在
+[PASS] var.env                                    variable 'env' 存在
+[PASS] var.rotation_interval                      variable 'rotation_interval' 存在
+[PASS] var.app_role_name                          variable 'app_role_name' 存在
+[PASS] var.ops_role_name                          variable 'ops_role_name' 存在
+[PASS] var.rotation_interval.default              rotation_interval 默认 = "365d"（365 天 > 0）
+[PASS] var.rotation_interval.default_365          default 是否 365 天：True
+[PASS] aliases.count                              alicloud_kms_alias 资源 = ['app', 'data', 'secrets']
+[PASS] alias.app.format                           alias_name = "alias/${var.prefix}-${var.env}-app"
+[PASS] alias.data.format                          alias_name = "alias/${var.prefix}-${var.env}-data"
+[PASS] alias.secrets.format                       alias_name = "alias/${var.prefix}-${var.env}-secrets"
+[PASS] secrets.name_prefix_template               secret_name_prefix = "${var.prefix}${var.secret_name_separator}${var.env}${var.secret_name_separator}"
+[PASS] secrets.secret_name_template               alicloud_kms_secret.secret_name = "${local.secret_name_prefix}${each.key}"
+[PASS] secrets.inventory                          docs/secret-inventory.csv 行 = ['db_password', 'redis_password', 'jwt_signing_key', 'qr_login_app_secret', 'alert_webhook_url']
+[PASS] secrets.def.db_password                    secrets.tf 包含凭据名 'db_password'
+[PASS] secrets.def.redis_password                 secrets.tf 包含凭据名 'redis_password'
+[PASS] secrets.def.jwt_signing_key                secrets.tf 包含凭据名 'jwt_signing_key'
+[PASS] secrets.def.qr_login_app_secret            secrets.tf 包含凭据名 'qr_login_app_secret'
+[PASS] secrets.def.alert_webhook_url              secrets.tf 包含凭据名 'alert_webhook_url'
+[PASS] secrets.alert_webhook_wired                告警 webhook 由变量传入
+[PASS] secrets.generated.db_password              凭据 'db_password' 可由 random_password 生成
+[PASS] secrets.generated.redis_password           凭据 'redis_password' 可由 random_password 生成
+[PASS] secrets.generated.jwt_signing_key          凭据 'jwt_signing_key' 可由 random_password 生成
+[PASS] secrets.generated.qr_login_app_secret      凭据 'qr_login_app_secret' 可由 random_password 生成
+[PASS] secrets.random_password                    使用 random_password 生成凭据
+[PASS] secrets.caller_override                    调用方可通过 secret_values 覆盖凭据值
+[PASS] ram.app_policy_template                    应用策略模板已引用
+[PASS] ram.ops_policy_template                    运维策略模板已引用
+[PASS] ram.app_attachment                         应用角色绑定使用 app_role_name
+[PASS] ram.ops_attachment                         运维角色绑定使用 ops_role_name
+[PASS] dev.passes.prefix                          envs/dev 传入了 prefix
+[PASS] dev.passes.env                             envs/dev 传入了 env
+[PASS] dev.passes.rotation_interval               envs/dev 传入了 rotation_interval
+[PASS] dev.passes.app_role_name                   envs/dev 传入了 app_role_name
+[PASS] dev.passes.ops_role_name                   envs/dev 传入了 ops_role_name
+[PASS] dev.tfvars.prefix                          tfvars prefix = 'mbrspace'
+[PASS] dev.tfvars.env                             tfvars env = 'dev'
+[PASS] dev.tfvars.rotation                        tfvars rotation_interval = '365d'
+[PASS] readme.heading.keys                        README 含标题 '## 2. 三个主密钥'
+[PASS] readme.heading.evidence                    README 含标题 '## 7. AC 对应证据'
+[PASS] readme.heading.cancel                      README 含标题 '## 8. 回滚：取消计划删除'
+[PASS] readme.heading.version                     README 含标题 '## 9. 回滚：凭据版本回退'
+[PASS] readme.cancel_delete_cmd                   README 含取消删除命令
+[PASS] readme.rollback_cmd                        README 含凭据版本回退命令
+[PASS] readme.naming_rule                         README 含凭据命名规则
+[PASS] readme.rotation                            README 说明 rotation_interval
+[PASS] readme.webhook                             README 说明 webhook 凭据
+
+RESULT: PASS checks=63 failed=0
+CHECK_EXIT=0

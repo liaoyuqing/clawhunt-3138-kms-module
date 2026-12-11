@@ -1,0 +1,69 @@
+{
+  "Version": "1",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "kms:ListKeys",
+        "kms:DescribeKey",
+        "kms:ListAliases",
+        "kms:CreateAlias",
+        "kms:UpdateAlias",
+        "kms:DeleteAlias",
+        "kms:EnableKey",
+        "kms:DisableKey",
+        "kms:ScheduleKeyDeletion",
+        "kms:CancelKeyDeletion",
+        "kms:UpdateRotationPolicy",
+        "kms:TagResource",
+        "kms:UntagResource",
+        "kms:ListResourceTags",
+        "kms:GetKeyPolicy",
+        "kms:PutKeyPolicy",
+        "kms:DescribeKeyVersion",
+        "kms:ListKeyVersions"
+      ],
+      "Resource": [
+        "acs:kms:cn-hangzhou:1099887766554433:key/key-0000data0000000000000000000001",
+        "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+        "acs:kms:cn-hangzhou:1099887766554433:key/key-0000secrets000000000000000003"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "kms:DescribeSecret",
+        "kms:ListSecrets",
+        "kms:ListSecretVersionIds",
+        "kms:UpdateSecretVersionStage",
+        "kms:PutSecretValue",
+        "kms:UpdateSecret"
+      ],
+      "Resource": [
+        "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/dev/*"
+      ]
+    },
+    {
+      "Effect": "Deny",
+      "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey",
+        "kms:GenerateDataKeyWithoutPlaintext",
+        "kms:ReEncryptFrom",
+        "kms:ReEncryptTo"
+      ],
+      "Resource": [
+        "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002"
+      ]
+    },
+    {
+      "Effect": "Deny",
+      "Action": [
+        "kms:GetSecretValue"
+      ],
+      "Resource": [
+        "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/dev/*"
+      ]
+    }
+  ]
+}

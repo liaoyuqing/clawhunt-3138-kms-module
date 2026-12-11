@@ -1,0 +1,26 @@
+{
+  "Version": "1",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey"
+      ],
+      "Resource": [
+        "acs:kms:cn-hangzhou:1099887766554433:key/key-0000data0000000000000000000001",
+        "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+        "acs:kms:cn-hangzhou:1099887766554433:key/key-0000secrets000000000000000003"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "kms:GetSecretValue"
+      ],
+      "Resource": [
+        "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/prod/*"
+      ]
+    }
+  ]
+}

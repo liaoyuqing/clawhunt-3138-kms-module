@@ -1,0 +1,459 @@
+{
+  "generated_by": "scripts/ram_boundary_check.py",
+  "policy_source": "modules/kms/policies/{app,ops}_policy.json.tftpl",
+  "region": "cn-hangzhou",
+  "account_id": "1099887766554433",
+  "prefix": "mbrspace",
+  "key_arns": {
+    "data": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000data0000000000000000000001",
+    "app": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+    "secrets": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000secrets000000000000000003"
+  },
+  "secret_arns": {
+    "dev": "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/dev/db_password",
+    "prod": "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/prod/db_password"
+  },
+  "policies": {
+    "dev": {
+      "app": {
+        "Version": "1",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "kms:Decrypt",
+              "kms:GenerateDataKey"
+            ],
+            "Resource": [
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000data0000000000000000000001",
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000secrets000000000000000003"
+            ]
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "kms:GetSecretValue"
+            ],
+            "Resource": [
+              "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/dev/*"
+            ]
+          }
+        ]
+      },
+      "ops": {
+        "Version": "1",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "kms:ListKeys",
+              "kms:DescribeKey",
+              "kms:ListAliases",
+              "kms:CreateAlias",
+              "kms:UpdateAlias",
+              "kms:DeleteAlias",
+              "kms:EnableKey",
+              "kms:DisableKey",
+              "kms:ScheduleKeyDeletion",
+              "kms:CancelKeyDeletion",
+              "kms:UpdateRotationPolicy",
+              "kms:TagResource",
+              "kms:UntagResource",
+              "kms:ListResourceTags",
+              "kms:GetKeyPolicy",
+              "kms:PutKeyPolicy",
+              "kms:DescribeKeyVersion",
+              "kms:ListKeyVersions"
+            ],
+            "Resource": [
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000data0000000000000000000001",
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000secrets000000000000000003"
+            ]
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "kms:DescribeSecret",
+              "kms:ListSecrets",
+              "kms:ListSecretVersionIds",
+              "kms:UpdateSecretVersionStage",
+              "kms:PutSecretValue",
+              "kms:UpdateSecret"
+            ],
+            "Resource": [
+              "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/dev/*"
+            ]
+          },
+          {
+            "Effect": "Deny",
+            "Action": [
+              "kms:Decrypt",
+              "kms:GenerateDataKey",
+              "kms:GenerateDataKeyWithoutPlaintext",
+              "kms:ReEncryptFrom",
+              "kms:ReEncryptTo"
+            ],
+            "Resource": [
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002"
+            ]
+          },
+          {
+            "Effect": "Deny",
+            "Action": [
+              "kms:GetSecretValue"
+            ],
+            "Resource": [
+              "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/dev/*"
+            ]
+          }
+        ]
+      }
+    },
+    "prod": {
+      "app": {
+        "Version": "1",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "kms:Decrypt",
+              "kms:GenerateDataKey"
+            ],
+            "Resource": [
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000data0000000000000000000001",
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000secrets000000000000000003"
+            ]
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "kms:GetSecretValue"
+            ],
+            "Resource": [
+              "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/prod/*"
+            ]
+          }
+        ]
+      },
+      "ops": {
+        "Version": "1",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "kms:ListKeys",
+              "kms:DescribeKey",
+              "kms:ListAliases",
+              "kms:CreateAlias",
+              "kms:UpdateAlias",
+              "kms:DeleteAlias",
+              "kms:EnableKey",
+              "kms:DisableKey",
+              "kms:ScheduleKeyDeletion",
+              "kms:CancelKeyDeletion",
+              "kms:UpdateRotationPolicy",
+              "kms:TagResource",
+              "kms:UntagResource",
+              "kms:ListResourceTags",
+              "kms:GetKeyPolicy",
+              "kms:PutKeyPolicy",
+              "kms:DescribeKeyVersion",
+              "kms:ListKeyVersions"
+            ],
+            "Resource": [
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000data0000000000000000000001",
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000secrets000000000000000003"
+            ]
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "kms:DescribeSecret",
+              "kms:ListSecrets",
+              "kms:ListSecretVersionIds",
+              "kms:UpdateSecretVersionStage",
+              "kms:PutSecretValue",
+              "kms:UpdateSecret"
+            ],
+            "Resource": [
+              "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/prod/*"
+            ]
+          },
+          {
+            "Effect": "Deny",
+            "Action": [
+              "kms:Decrypt",
+              "kms:GenerateDataKey",
+              "kms:GenerateDataKeyWithoutPlaintext",
+              "kms:ReEncryptFrom",
+              "kms:ReEncryptTo"
+            ],
+            "Resource": [
+              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002"
+            ]
+          },
+          {
+            "Effect": "Deny",
+            "Action": [
+              "kms:GetSecretValue"
+            ],
+            "Resource": [
+              "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/prod/*"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "app-cmk-data-decrypt",
+      "policy_environment": "dev",
+      "role": "app",
+      "action": "kms:Decrypt",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000data0000000000000000000001",
+      "expected": "Allow",
+      "actual": "Allow",
+      "statement": 0,
+      "ok": true,
+      "note": "应用角色解数据密钥"
+    },
+    {
+      "id": "app-cmk-app-generate-data-key",
+      "policy_environment": "dev",
+      "role": "app",
+      "action": "kms:GenerateDataKey",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+      "expected": "Allow",
+      "actual": "Allow",
+      "statement": 0,
+      "ok": true,
+      "note": "应用角色生成字段加密数据密钥"
+    },
+    {
+      "id": "app-cmk-secrets-decrypt",
+      "policy_environment": "dev",
+      "role": "app",
+      "action": "kms:Decrypt",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000secrets000000000000000003",
+      "expected": "Allow",
+      "actual": "Allow",
+      "statement": 0,
+      "ok": true,
+      "note": "应用角色解凭据密钥"
+    },
+    {
+      "id": "app-secret-dev-get",
+      "policy_environment": "dev",
+      "role": "app",
+      "action": "kms:GetSecretValue",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/dev/db_password",
+      "expected": "Allow",
+      "actual": "Allow",
+      "statement": 1,
+      "ok": true,
+      "note": "应用角色读本环境凭据（AC3 正向）"
+    },
+    {
+      "id": "app-secret-prod-get",
+      "policy_environment": "dev",
+      "role": "app",
+      "action": "kms:GetSecretValue",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/prod/db_password",
+      "expected": "ImplicitDeny",
+      "actual": "ImplicitDeny",
+      "statement": null,
+      "ok": true,
+      "note": "dev 应用角色读 prod 凭据被拒（AC3 反向）"
+    },
+    {
+      "id": "app-secret-prod-get-from-prod-policy",
+      "policy_environment": "prod",
+      "role": "app",
+      "action": "kms:GetSecretValue",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/prod/db_password",
+      "expected": "Allow",
+      "actual": "Allow",
+      "statement": 1,
+      "ok": true,
+      "note": "prod 应用角色读 prod 凭据（同规则换环境）"
+    },
+    {
+      "id": "app-cmk-prod-decrypt",
+      "policy_environment": "dev",
+      "role": "app",
+      "action": "kms:Decrypt",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000other00000000000000000099",
+      "expected": "ImplicitDeny",
+      "actual": "ImplicitDeny",
+      "statement": null,
+      "ok": true,
+      "note": "应用角色解他环境密钥被拒"
+    },
+    {
+      "id": "app-schedule-deletion",
+      "policy_environment": "dev",
+      "role": "app",
+      "action": "kms:ScheduleKeyDeletion",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+      "expected": "ImplicitDeny",
+      "actual": "ImplicitDeny",
+      "statement": null,
+      "ok": true,
+      "note": "应用角色不可删除密钥"
+    },
+    {
+      "id": "app-put-secret",
+      "policy_environment": "dev",
+      "role": "app",
+      "action": "kms:PutSecretValue",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/dev/db_password",
+      "expected": "ImplicitDeny",
+      "actual": "ImplicitDeny",
+      "statement": null,
+      "ok": true,
+      "note": "应用角色不可写凭据"
+    },
+    {
+      "id": "ops-cmk-app-decrypt",
+      "policy_environment": "dev",
+      "role": "ops",
+      "action": "kms:Decrypt",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+      "expected": "Deny",
+      "actual": "Deny",
+      "statement": 2,
+      "ok": true,
+      "note": "运维角色解应用层密钥被显式 Deny（AC2）"
+    },
+    {
+      "id": "ops-cmk-app-generate-data-key",
+      "policy_environment": "dev",
+      "role": "ops",
+      "action": "kms:GenerateDataKey",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+      "expected": "Deny",
+      "actual": "Deny",
+      "statement": 2,
+      "ok": true,
+      "note": "运维角色生成应用层数据密钥被 Deny"
+    },
+    {
+      "id": "ops-cmk-app-reencrypt",
+      "policy_environment": "dev",
+      "role": "ops",
+      "action": "kms:ReEncryptFrom",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+      "expected": "Deny",
+      "actual": "Deny",
+      "statement": 2,
+      "ok": true,
+      "note": "运维角色重加密来源被 Deny"
+    },
+    {
+      "id": "ops-cmk-data-decrypt",
+      "policy_environment": "dev",
+      "role": "ops",
+      "action": "kms:Decrypt",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000data0000000000000000000001",
+      "expected": "ImplicitDeny",
+      "actual": "ImplicitDeny",
+      "statement": null,
+      "ok": true,
+      "note": "运维角色无任何解密切口"
+    },
+    {
+      "id": "ops-secret-dev-get",
+      "policy_environment": "dev",
+      "role": "ops",
+      "action": "kms:GetSecretValue",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/dev/db_password",
+      "expected": "Deny",
+      "actual": "Deny",
+      "statement": 3,
+      "ok": true,
+      "note": "运维角色不可读凭据明文"
+    },
+    {
+      "id": "ops-cmk-app-describe",
+      "policy_environment": "dev",
+      "role": "ops",
+      "action": "kms:DescribeKey",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+      "expected": "Allow",
+      "actual": "Allow",
+      "statement": 0,
+      "ok": true,
+      "note": "运维角色可查看密钥元数据"
+    },
+    {
+      "id": "ops-cmk-app-schedule-deletion",
+      "policy_environment": "dev",
+      "role": "ops",
+      "action": "kms:ScheduleKeyDeletion",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+      "expected": "Allow",
+      "actual": "Allow",
+      "statement": 0,
+      "ok": true,
+      "note": "运维角色可计划删除"
+    },
+    {
+      "id": "ops-cmk-app-cancel-deletion",
+      "policy_environment": "dev",
+      "role": "ops",
+      "action": "kms:CancelKeyDeletion",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+      "expected": "Allow",
+      "actual": "Allow",
+      "statement": 0,
+      "ok": true,
+      "note": "运维角色可取消计划删除（回滚）"
+    },
+    {
+      "id": "ops-cmk-app-rotation",
+      "policy_environment": "dev",
+      "role": "ops",
+      "action": "kms:UpdateRotationPolicy",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
+      "expected": "Allow",
+      "actual": "Allow",
+      "statement": 0,
+      "ok": true,
+      "note": "运维角色可调整轮换策略"
+    },
+    {
+      "id": "ops-secret-version-stage",
+      "policy_environment": "dev",
+      "role": "ops",
+      "action": "kms:UpdateSecretVersionStage",
+      "resource": "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/dev/db_password",
+      "expected": "Allow",
+      "actual": "Allow",
+      "statement": 1,
+      "ok": true,
+      "note": "运维角色可回退凭据版本"
+    },
+    {
+      "id": "ops-create-key",
+      "policy_environment": "dev",
+      "role": "ops",
+      "action": "kms:CreateKey",
+      "resource": "*",
+      "expected": "ImplicitDeny",
+      "actual": "ImplicitDeny",
+      "statement": null,
+      "ok": true,
+      "note": "运维角色不可新建密钥"
+    }
+  ],
+  "summary": {
+    "cases": 20,
+    "passed": 20,
+    "failed": 0
+  }
+}
