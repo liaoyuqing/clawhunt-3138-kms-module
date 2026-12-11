@@ -173,6 +173,11 @@ def check_repository(root: Path) -> list:
     add("ram.app_attachment", "alicloud_ram_role_policy_attachment" in ram_tf and "var.app_role_name" in ram_tf, "应用角色绑定使用 app_role_name")
     add("ram.ops_attachment", "var.ops_role_name" in ram_tf, "运维角色绑定使用 ops_role_name")
 
+    ops_template = read_text(module_dir / "policies" / "ops_policy.json.tftpl")
+    add("ram.ops_no_explicit_deny", '"Deny"' not in ops_template, "运维策略没有 Effect=Deny 语句（只用 Allow，未授予即拒绝）")
+    decrypt_tokens = [token for token in ("kms:Decrypt", "kms:GenerateDataKey", "kms:ReEncrypt") if token in ops_template]
+    add("ram.ops_no_decrypt_grant", not decrypt_tokens, "运维策略 Allow 里不含解密类动作（命中=%s）" % (decrypt_tokens or "无"))
+
     for name in REQUIRED_VARIABLES:
         add("dev.passes.%s" % name, ("var.%s" % name) in dev_main, "envs/dev 传入了 %s" % name)
     add("dev.tfvars.prefix", bool(tfvars.get("prefix")), "tfvars prefix = %r" % tfvars.get("prefix"))

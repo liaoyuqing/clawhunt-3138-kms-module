@@ -10,8 +10,8 @@
   --probe            用合成身份向真实端点发一次请求，记录真实返回（含 RequestId），
                      证明同一客户端可以直接对真实云端发起调用。
 
-每条日志固定包含：role / action / resource / expected / actual / http_status /
-error_code / request_id / matched_statement / result。
+每条日志固定包含：role / action / resource / expected / decision / policy_effect /
+http_status / error_code / request_id / matched_statement / result。
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ PREFIX = "mbrspace"
 
 # (用例号, AC, 角色, Action, 业务参数, 期望判定)
 CASES = [
-    ("AC2-01", "AC2", "ops", "Decrypt", {"KeyId": KEY_IDS["app"]}, "Deny"),
+    ("AC2-01", "AC2", "ops", "Decrypt", {"KeyId": KEY_IDS["app"]}, "ImplicitDeny"),
     ("AC2-02", "AC2", "ops", "ScheduleKeyDeletion", {"KeyId": KEY_IDS["app"], "PendingWindowInDays": "30"}, "Allow"),
     ("AC3-01", "AC3", "app", "GetSecretValue", {"SecretName": "%s/dev/db_password" % PREFIX}, "Allow"),
     ("AC3-02", "AC3", "app", "GetSecretValue", {"SecretName": "%s/prod/db_password" % PREFIX}, "ImplicitDeny"),
@@ -53,7 +53,7 @@ INFO_CASES = [
 ]
 
 AC_TITLES = {
-    "AC2": "AC2 运维角色调用 cmk_app 解密返回无权限",
+    "AC2": "AC2 运维角色调用 cmk_app 解密返回无权限（策略未授予 Decrypt，隐式拒绝）",
     "AC3": "AC3 应用角色读本环境凭据成功、读其他环境前缀被拒",
 }
 
@@ -61,6 +61,18 @@ AC_TITLES = {
 def status_for(decision):
     """判定到 HTTP 状态的映射：拒绝一律 403。"""
     return 200 if decision == "Allow" else 403
+
+
+def provenance_lines(provenance):
+    """证据日志头部的策略来源、四份 sha256 与渲染比对结果。"""
+    matched = sum(1 for item in provenance["policies"] if item["match"])
+    return [
+        "# policy_render: %s, sources=%s" % (provenance["origin"], ",".join(provenance["sources"])),
+        "# policy_sha256: %s" % " ".join(
+            "%s/%s=%s" % (item["environment"], item["name"], item["sha256"]) for item in provenance["policies"]),
+        "# render_check: RENDER_MATCH=%s (%d/%d identical to modules/kms/policies/rendered/*.json)" % (
+            "ok" if provenance["render_match"] else "FAIL", matched, len(provenance["policies"])),
+    ]
 
 
 def run_cases(transport, cases, documents, region, account, scope="ac"):
@@ -75,6 +87,8 @@ def run_cases(transport, cases, documents, region, account, scope="ac"):
         outcome = ram_boundary_check.evaluate(documents[role], permission, resource)
         actual = "Allow" if call["response"]["status"] == 200 else (
             "Deny" if call["error"] and call["error"]["code"] == "Forbidden.RAM" and outcome["statement"] is not None else "ImplicitDeny")
+        statement = outcome["statement"]
+        policy_effect = "none" if statement is None else documents[role]["Statement"][statement].get("Effect", "none")
         record = {
             "case": case_id,
             "ac": ac,
@@ -89,7 +103,8 @@ def run_cases(transport, cases, documents, region, account, scope="ac"):
             "http_status": call["response"]["status"],
             "error_code": (call["error"] or {}).get("code", ""),
             "request_id": call["response"]["request_id"],
-            "matched_statement": outcome["statement"],
+            "policy_effect": policy_effect,
+            "matched_statement": statement,
             "request": call["request"],
             "response_body": call["response"]["body"],
             "ok": actual == expected and call["response"]["status"] == status_for(expected),
@@ -114,7 +129,9 @@ def _render_record(lines, record):
     lines.append("  http_status=%d" % record["http_status"])
     lines.append("  error_code=%s" % (record["error_code"] or "-"))
     lines.append("  request_id=%s" % record["request_id"])
-    lines.append("  decision=%s matched_statement=%s" % (record["actual"], record["matched_statement"]))
+    lines.append("  decision=%s policy_effect=%s matched_statement=%s" % (
+        record["actual"], record.get("policy_effect", "none"),
+        "none" if record["matched_statement"] is None else record["matched_statement"]))
     lines.append("  expected=%s result=%s" % (record["expected"], "PASS" if record["ok"] else "FAIL"))
     lines.append("  response_body=%s" % json.dumps(record["response_body"], ensure_ascii=False, sort_keys=True))
     lines.append("")
@@ -166,27 +183,40 @@ def main(argv=None):
     now = datetime.now().astimezone().strftime("%Y-%m-%dT%H:%M:%S%z")
 
     if args.negative_control:
+        # 隐式拒绝的反向对照：先跑基线（策略里没有任何 Decrypt Allow），再在策略上追加
+        # 一条 Allow kms:Decrypt，同一请求必须翻转成允许——证明拒绝来自策略而不是固定输出。
+        baseline_transport = kms_openapi.StubTransport(
+            gateway_module.PolicyGateway(documents, region=region, account_id=account))
+        baseline = run_cases(
+            baseline_transport,
+            [("NC-00", "AC2", "ops", "Decrypt", {"KeyId": KEY_IDS["app"]}, "ImplicitDeny")],
+            documents, region, account)
         widened = copy.deepcopy(documents)
-        widened["ops"]["Statement"] = [s for s in widened["ops"]["Statement"] if s.get("Effect") != "Deny"]
-        # 把那条 Deny 换成显式 Allow：如果前面的拒绝来自策略，这里就必须变成允许。
         widened["ops"]["Statement"].append({
             "Effect": "Allow",
             "Action": ["kms:Decrypt"],
             "Resource": [ram_boundary_check.KEY_ARNS["app"]],
         })
-        cases = [("AC2-01", "AC2", "ops", "Decrypt", {"KeyId": KEY_IDS["app"]}, "Allow")]
-        transport_nc = kms_openapi.StubTransport(gateway_module.PolicyGateway(widened, region=region, account_id=account))
-        records = run_cases(transport_nc, cases, widened, region, account)
+        widened_transport = kms_openapi.StubTransport(
+            gateway_module.PolicyGateway(widened, region=region, account_id=account))
+        widened_records = run_cases(
+            widened_transport,
+            [("NC-01", "AC2", "ops", "Decrypt", {"KeyId": KEY_IDS["app"]}, "Allow")],
+            widened, region, account)
+        records = baseline + widened_records
+        _documents_unused, provenance = gateway_module.render_documents(root, region, account)
         header = [
-            "# 反向对照：删掉 ops 策略里的显式 Deny 后，同一条 Decrypt 请求的判定变化",
+            "# 反向对照：ops 策略没有授予 Decrypt（隐式拒绝）；追加一条 Allow 后同一请求必须允许",
             "# command: python scripts/ac_cloud_call.py --negative-control",
             "# generated: %s" % now,
             "# transport: stub",
-            "# 说明：策略被放宽后同一请求应变成允许，证明前面的拒绝来自策略而非固定脚本输出。",
-        ]
+            "# 说明：NC-00 用交付策略（无 Decrypt Allow）→ 403 ImplicitDeny；NC-01 在同一策略上",
+            "#      追加 Allow kms:Decrypt（cmk_app）→ 200 Allow。判定随策略变化，证明拒绝来自策略。",
+        ] + provenance_lines(provenance)
         text, failed = render_log("AC2", records, header)
         write(root / "evidence" / "13-negative-control.log", text)
-        return 0 if failed == 0 and records[0]["actual"] == "Allow" else 1
+        flipped = records[0]["actual"] == "ImplicitDeny" and records[1]["actual"] == "Allow"
+        return 0 if failed == 0 and flipped else 1
 
     if args.probe:
         profile = kms_openapi.stub_profile("ops")
@@ -258,12 +288,15 @@ def main(argv=None):
         write(out, text)
         return 0 if failed == 0 else 1
 
-    transport = kms_openapi.StubTransport(gateway_module.PolicyGateway(documents, region=region, account_id=account))
+    gateway, provenance = gateway_module.load_gateway("dev", root, region, account, collect=True)
+    transport = kms_openapi.StubTransport(gateway)
     records = run_cases(transport, CASES, documents, region, account)
     info_records = run_cases(transport, INFO_CASES, documents, region, account, scope="informational")
     json_path = root / "evidence" / "ac-invocations.json"
     json_path.parent.mkdir(parents=True, exist_ok=True)
-    json_path.write_text(json.dumps({"generated": now, "transport": "stub", "region": region, "account_id": account, "cases": records, "informational": info_records}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    json_path.write_text(json.dumps({"generated": now, "transport": "stub", "region": region, "account_id": account,
+                                     "policy_render": provenance, "cases": records, "informational": info_records},
+                                    ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("wrote %s" % json_path)
 
     failed_total = 0
@@ -274,12 +307,12 @@ def main(argv=None):
             "# %s" % AC_TITLES[ac],
             "# command: python scripts/ac_cloud_call.py --mode stub",
             "# generated: %s" % now,
-            "# transport: stub（请求交给本地 KMS 协议网关，按 modules/kms/policies 渲染出的真实 RAM 策略求值）",
+            "# transport: stub（请求交给本地 KMS 协议网关；策略在网关启动时从 .tftpl 渲染，不使用静态 JSON 判定）",
             "# client: scripts/kms_openapi.py（KMS OpenAPI RPC，Version %s，SignatureVersion 1.0）" % kms_openapi.API_VERSION,
-            "# 字段：role / action / resource / expected / decision / http_status / error_code / request_id / matched_statement / result",
-        ]
-        note = ("# 边界说明用例（scope=informational）：运维角色对 cmk_data 没有任何 Allow，"
-                "因此该请求是 ImplicitDeny；这不是 AC2 的判定对象（AC2 只要求 cmk_app 的显式 Deny），"
+            "# 字段：role / action / resource / expected / decision / policy_effect / http_status / error_code / request_id / matched_statement / result",
+        ] + provenance_lines(provenance)
+        note = ("# 边界说明用例（scope=informational）：运维角色对 cmk_data 也没有任何 Allow，"
+                "因此该请求同为 ImplicitDeny；这不是 AC2 的判定对象（AC2 只判定 cmk_app 的 Decrypt），"
                 "也不计入上面的 cases 计数。") if ac == "AC2" else None
         text, failed = render_log(ac, subset, header, info_subset, note)
         name = "10-ac2-ops-decrypt-cmk-app.log" if ac == "AC2" else "11-ac3-app-secret-scope.log"

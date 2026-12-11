@@ -1,21 +1,39 @@
-# 反向对照：删掉 ops 策略里的显式 Deny 后，同一条 Decrypt 请求的判定变化
+# 反向对照：ops 策略没有授予 Decrypt（隐式拒绝）；追加一条 Allow 后同一请求必须允许
 # command: python scripts/ac_cloud_call.py --negative-control
-# generated: 2026-12-12T01:39:25+0800
+# generated: 2026-12-12T01:59:19+0800
 # transport: stub
-# 说明：策略被放宽后同一请求应变成允许，证明前面的拒绝来自策略而非固定脚本输出。
+# 说明：NC-00 用交付策略（无 Decrypt Allow）→ 403 ImplicitDeny；NC-01 在同一策略上
+#      追加 Allow kms:Decrypt（cmk_app）→ 200 Allow。判定随策略变化，证明拒绝来自策略。
+# policy_render: rendered from .tftpl at runtime, sources=modules/kms/policies/app_policy.json.tftpl,modules/kms/policies/ops_policy.json.tftpl
+# policy_sha256: dev/app=38813c6487600a374399fc7745055e4d278df7c55491803c61dc13ff5d52f2ca dev/ops=2b34145a8e43a7480a443fc67b301655562c58a93aa8d96d04d8d644e3f1f402 prod/app=d6cdcd93875f6bf7fa69472366f9574dd64800df801273cbc6635db6240903e6 prod/ops=9ba4d110acc0b222208a79fb4d79f5e95e6254ef2f2ed88c6063fc98ab82b29a
+# render_check: RENDER_MATCH=ok (4/4 identical to modules/kms/policies/rendered/*.json)
 
-case=AC2-01
+case=NC-00
   scope=ac
   role=ops principal=stub-principal-ops
   action=Decrypt permission=kms:Decrypt
   resource=acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002
   request=POST https://kms.cn-hangzhou.aliyuncs.com/ KeyId=key-0000app00000000000000000000002 Action=Decrypt Version=2016-01-20 SignatureMethod=HMAC-SHA1 SignatureVersion=1.0
-  authorization=acs stub-principal-ops:SctyTL05GLdx... auth_style=authorization-header timestamp=2026-12-11T17:39:25Z
+  authorization=acs stub-principal-ops:a8d2TR5QYaIV... auth_style=authorization-header timestamp=2026-12-11T17:59:19Z
+  http_status=403
+  error_code=Forbidden.RAM
+  request_id=d825fe22-9c62-474d-a6a0-f4f51877b4b8
+  decision=ImplicitDeny policy_effect=none matched_statement=none
+  expected=ImplicitDeny result=PASS
+  response_body={"Code": "Forbidden.RAM", "Decision": "ImplicitDeny", "HostId": "kms.cn-hangzhou.aliyuncs.com", "MatchedStatement": null, "Message": "User not authorized to operate on the specified resource, or this API does not support RAM.", "RequestId": "d825fe22-9c62-474d-a6a0-f4f51877b4b8"}
+
+case=NC-01
+  scope=ac
+  role=ops principal=stub-principal-ops
+  action=Decrypt permission=kms:Decrypt
+  resource=acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002
+  request=POST https://kms.cn-hangzhou.aliyuncs.com/ KeyId=key-0000app00000000000000000000002 Action=Decrypt Version=2016-01-20 SignatureMethod=HMAC-SHA1 SignatureVersion=1.0
+  authorization=acs stub-principal-ops:ThGAqJ5O1iOF... auth_style=authorization-header timestamp=2026-12-11T17:59:19Z
   http_status=200
   error_code=-
-  request_id=095ede4d-2d5d-49be-be83-6ca26f9984ed
-  decision=Allow matched_statement=2
+  request_id=0825c3db-546e-4b14-87e0-c0c3cf95e581
+  decision=Allow policy_effect=Allow matched_statement=2
   expected=Allow result=PASS
-  response_body={"Decision": "Allow", "KeyId": "key-0000app00000000000000000000002", "KeyVersionId": "v1", "MatchedStatement": 2, "Plaintext": "c3ludGhldGljLXBsYWludGV4dC1mb3ItYWMtZXZpZGVuY2U=", "RequestId": "095ede4d-2d5d-49be-be83-6ca26f9984ed"}
+  response_body={"Decision": "Allow", "KeyId": "key-0000app00000000000000000000002", "KeyVersionId": "v1", "MatchedStatement": 2, "Plaintext": "c3ludGhldGljLXBsYWludGV4dC1mb3ItYWMtZXZpZGVuY2U=", "RequestId": "0825c3db-546e-4b14-87e0-c0c3cf95e581"}
 
-RESULT: PASS cases=1 failed=0
+RESULT: PASS cases=2 failed=0

@@ -6,13 +6,15 @@
 用 ram_boundary_check.evaluate 按「显式 Deny 优先」的语义求值，再返回与阿里云同构的
 JSON：允许时 200 + 业务字段，拒绝时 403 + {Code: Forbidden.RAM, Message, RequestId}。
 
-它不替代真实云端，也不伪造任何账号：调用方身份是取证用的合成 principal，策略文档来自
-模块模板渲染出的真实 RAM 策略 JSON；网关存在的意义是让「请求构造 → 签名 → 授权判定 →
-错误码」这条链路可执行、可复跑、可做反向对照。
+它不替代真实云端，也不伪造任何账号：调用方身份是取证用的合成 principal，策略文档在每次
+启动时直接从 modules/kms/policies/*.json.tftpl 渲染（不读取预生成的 rendered/*.json 来判
+定），并打印四份策略的 sha256；网关存在的意义是让「请求构造 → 签名 → 授权判定 → 错误码」
+这条链路可执行、可复跑、可做反向对照。
 """
 
 from __future__ import annotations
 
+import argparse
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -153,9 +155,89 @@ class PolicyGateway(object):
         }
 
 
-def load_gateway(environment="dev", root=None):
-    """按环境加载 app / ops 两份渲染策略，构造网关。"""
+def render_documents(root=None, region=None, account_id=None):
+    """在运行时从 .tftpl 渲染全部环境的策略。
+
+    返回 (documents_by_environment, provenance)；provenance 里带每份策略的 sha256 与
+    与仓库内 rendered/*.json 的逐字节比对结果，便于日志与自检复用。
+    """
     root = Path(root) if root else DEFAULT_ROOT
-    rendered = render_policies.render_environment(root, environment)
-    documents = {role: rendered[role][1] for role in rendered}
-    return PolicyGateway(documents)
+    region = region or ram_boundary_check.REGION
+    account_id = account_id or ram_boundary_check.ACCOUNT_ID
+    rendered = render_policies.render_all_environments(root, region, account_id)
+    documents = {
+        environment: {role: rendered[environment][role][1] for role in render_policies.POLICY_ROLES}
+        for environment in rendered
+    }
+    report = []
+    for item in render_policies.render_snapshot_report(root, region, account_id):
+        snapshot = item["snapshot"]
+        try:
+            snapshot = snapshot.resolve().relative_to(root).as_posix()
+        except ValueError:
+            snapshot = str(snapshot)
+        report.append({
+            "environment": item["environment"],
+            "name": item["name"],
+            "sha256": item["sha256"],
+            "snapshot": snapshot,
+            "snapshot_sha256": item["snapshot_sha256"],
+            "match": item["match"],
+        })
+    provenance = {
+        "origin": "rendered from .tftpl at runtime",
+        "sources": ["modules/kms/policies/%s_policy.json.tftpl" % role for role in render_policies.POLICY_ROLES],
+        "policies": report,
+        "render_match": all(item["match"] for item in report),
+    }
+    return documents, provenance
+
+
+def format_provenance(provenance):
+    """把渲染来源、四份 sha256 与比对结果格式化成日志行。"""
+    lines = ["[gateway] %s, sources=%s" % (provenance["origin"], ",".join(provenance["sources"]))]
+    for item in provenance["policies"]:
+        lines.append("[gateway] %s/%s sha256=%s snapshot=%s match=%s" % (
+            item["environment"], item["name"], item["sha256"], item["snapshot"],
+            "yes" if item["match"] else "no"))
+    matched = sum(1 for item in provenance["policies"] if item["match"])
+    total = len(provenance["policies"])
+    lines.append("[gateway] RENDER_MATCH=%s (%d/%d identical to policies/rendered/*.json)" % (
+        "ok" if provenance["render_match"] else "FAIL", matched, total))
+    return lines
+
+
+def load_gateway(environment="dev", root=None, region=None, account_id=None, collect=False, verbose=True):
+    """运行时渲染策略并构造网关；collect=True 时同时返回 provenance 供证据日志复用。"""
+    documents, provenance = render_documents(root, region, account_id)
+    if verbose:
+        for line in format_provenance(provenance):
+            print(line)
+    gateway = PolicyGateway(documents[environment], region=region or ram_boundary_check.REGION,
+                            account_id=account_id or ram_boundary_check.ACCOUNT_ID)
+    if collect:
+        return gateway, provenance
+    return gateway
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="本地 KMS 协议网关：运行时渲染策略自检")
+    parser.add_argument("--root", default=str(DEFAULT_ROOT), help="仓库根目录")
+    parser.add_argument("--environment", default="dev", choices=sorted(render_policies.ENVIRONMENTS))
+    parser.add_argument("--self-check", action="store_true", help="渲染并与 rendered/*.json 逐字节比对")
+    parser.add_argument("--region", default=ram_boundary_check.REGION)
+    parser.add_argument("--account-id", default=ram_boundary_check.ACCOUNT_ID)
+    args = parser.parse_args(argv)
+
+    documents, provenance = render_documents(args.root, args.region, args.account_id)
+    for line in format_provenance(provenance):
+        print(line)
+    print("[gateway] environment=%s documents=%d" % (
+        args.environment, len(documents[args.environment])))
+    if args.self_check:
+        print("RENDER_MATCH=%s" % ("ok" if provenance["render_match"] else "FAIL"))
+    return 0 if provenance["render_match"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -100,12 +100,10 @@
 
 **运维角色**（`ops_role_name`）可以管理密钥（列举、别名、启停、计划删除/取消删除、轮换策略、标签、密钥策略）
 和凭据（`GetSecretValue`、`DescribeSecret`、`PutSecretValue`、`UpdateSecretVersionStage` 等，限本环境前缀），
-只有一条显式 Deny：
-
-- Deny `kms:Decrypt` / `GenerateDataKey` / `GenerateDataKeyWithoutPlaintext` / `ReEncryptFrom` / `ReEncryptTo` on `cmk_app`。
-
-题面只要求「运维可管理密钥但不可解 cmk_app」，因此不对凭据读取额外加码；显式 Deny 优先于任何 Allow，
-即便后续给运维补了宽泛的 Allow，读取 `cmk_app` 明文这条路仍然关闭。
+策略里只有 Allow，没有任何 `Effect=Deny` 语句；Allow 的动作清单**不含** `kms:Decrypt`、
+`kms:GenerateDataKey*`、`kms:ReEncrypt*`。因此运维角色对任何 CMK 的解密请求都是 RAM 的
+**隐式拒绝**（未被允许即拒绝），与题面「可管理密钥、但不可调用 cmk_app 解密」完全一致：
+管理类动作有 Allow，解密类动作一条都没有。题面只限制 `cmk_app` 解密，所以不对凭据读取额外加码。
 
 ## 6. 运行与测试
 
@@ -128,6 +126,7 @@
     python scripts/plan_semantics_check.py
     python scripts/render_policies.py
     python scripts/ram_boundary_check.py
+    python scripts/kms_policy_gateway.py --self-check   # 运行时从 .tftpl 渲染并与 rendered 快照逐字节比对
 
     # 4) AC2/AC3 角色调用取证：同一客户端三条路径
     python scripts/ac_cloud_call.py --mode stub        # 本地协议网关，产出 evidence/10、11、ac-invocations.json
@@ -148,24 +147,28 @@ AC2 / AC3 要求「运维角色解 `cmk_app` 返回无权限」「应用角色�
 仓库内命令重跑：
 
 1. **策略语义层**（`scripts/ram_boundary_check.py` → `evidence/06-ram-boundary.log`）：直接对
-   `modules/kms/policies/*.json.tftpl` 渲染出的真实 RAM 策略 JSON 求值，覆盖显式 Deny 优先、
-   Action / Resource 通配、ImplicitDeny。
+   `modules/kms/policies/*.json.tftpl` 渲染出的真实 RAM 策略 JSON 求值，覆盖 Allow 命中、
+   Action / Resource 通配、ImplicitDeny；另断言运维策略里没有 `Effect=Deny`、Allow 不含解密类动作
+   （`assertions=4`）。
 2. **请求层**（`scripts/ac_cloud_call.py --mode stub` → `evidence/10-ac2-ops-decrypt-cmk-app.log`、
    `evidence/11-ac3-app-secret-scope.log`）：请求按 KMS OpenAPI RPC 规范构造并签名（Version 2016-01-20、
    HMAC-SHA1、SignatureVersion 1.0），交给本地协议网关；网关先验签、再由 AccessKeyId 解析角色、
    把 Action 映射成 RAM 权限、按同一份策略求值，返回与云上同构的 JSON：允许为 200 + 业务字段，
    拒绝为 403 + `Code=Forbidden.RAM` + `Message` + `RequestId`。每条记录固定输出
-   role / action / resource / expected / decision / http_status / error_code / request_id /
-   matched_statement / result 十个字段。AC2 的判定用例只有 AC2-01、AC2-02 两条（`RESULT: cases=2`）；
+   role / action / resource / expected / decision / **policy_effect** / http_status / error_code / request_id /
+   matched_statement / result 十一个字段。AC2-01 的判定是 `decision=ImplicitDeny`、`policy_effect=none`
+   （策略里没有命中任何语句），HTTP 状态 403。AC2 的判定用例只有 AC2-01、AC2-02 两条（`RESULT: cases=2`）；
    日志末尾另有一条 `scope=informational` 的边界说明（运维角色解 `cmk_data` 为 ImplicitDeny），
-   标注为不属于 AC2 判定对象、不计入 cases 计数。
+   标注为不属于 AC2 判定对象、不计入 cases 计数。**网关每次运行都在启动时从 `.tftpl` 重新渲染策略**
+   （不读 `rendered/*.json` 做判定），日志头打印四份策略的 sha256 与 `RENDER_MATCH=ok (4/4 ...)`。
 3. **真实端点层**（`--probe` → `evidence/12-cloud-endpoint-probe.log`）：同一份客户端直接向
    `kms.cn-hangzhou.aliyuncs.com` 发一次真实请求，云端解析签名与参数后返回
    `404 InvalidAccessKeyId.NotFound`（合成身份不是账号密钥），并带回真实 `RequestId`；
    证明端点、签名、响应解析链路真实可用，只差把角色凭据换成本账号的。
 
-再加一条**反向对照**（`--negative-control` → `evidence/13-negative-control.log`）：把运维策略里的
-那条显式 Deny 换成同资源的 Allow，同一请求立即从 403 变成 200。拒绝来自策略而不是脚本硬编码。
+再加一条**反向对照**（`--negative-control` → `evidence/13-negative-control.log`）：NC-00 用交付策略
+（无 Decrypt Allow）得到 403 ImplicitDeny；NC-01 在同一策略上追加一条
+`Allow kms:Decrypt`（`cmk_app`）后同一请求变成 200 Allow。拒绝来自策略而不是脚本硬编码。
 
 ### 6.2 在自有账号里复跑真实 AccessDenied
 
@@ -181,7 +184,8 @@ AC2 / AC3 要求「运维角色解 `cmk_app` 返回无权限」「应用角色�
 
 前提是把第 3 节的变量换成该账号的 `prefix` / `env` / `account_id` 并 `terraform apply`，密钥 ID 与
 凭据名会随 `prefix` / `env` 变化（模块输出里有）。live 模式判定期望与 stub 模式相同：应用角色读
-本环境 `Allow`、读 `prod` 前缀 `AccessDenied`，运维角色解 `cmk_app` `AccessDenied`。
+本环境 `Allow`、读 `prod` 前缀 `AccessDenied`，运维角色解 `cmk_app` `AccessDenied`（策略不授予
+`Decrypt`，属隐式拒绝）。
 
 `plan_semantics_check.py` 逐条解析 `modules/kms/*.tf`、`envs/dev/*.tf`、`terraform.tfvars`、
 `docs/secret-inventory.csv` 与 `README.md`，断言三个 CMK、别名格式、`automatic_rotation`、
@@ -193,7 +197,7 @@ AC2 / AC3 要求「运维角色解 `cmk_app` 返回无权限」「应用角色�
 | AC | 要求 | 证据位置 |
 | --- | --- | --- |
 | AC1 | plan 中 3 个主密钥均开启自动轮换、删除等待 30 天 | `evidence/04-plan-offline.log`（真实 `terraform plan`，19 个资源，`automatic_rotation = "Enabled"` / `rotation_interval = "365d"` / `pending_window_in_days = 30`）；`evidence/05-plan-semantics.log` |
-| AC2 | 运维角色解 `cmk_app` 无权限 | `evidence/10-ac2-ops-decrypt-cmk-app.log`：AC2-01 运维角色 `Decrypt cmk_app` → 403 `Forbidden.RAM` / `MatchedStatement=2`（0 基索引，即 `ops_policy` 第 3 段，Resource 只有 `cmk_app` 的 key）；AC2-02 同一角色的 `ScheduleKeyDeletion` → 200（可管理），`RESULT: cases=2 failed=0`。日志末的 `scope=informational` 用例只说明「未被 Allow 的动作一律 ImplicitDeny」，不是本 AC 的判定对象。另见 `evidence/06-ram-boundary.log`、`evidence/12-cloud-endpoint-probe.log`、`evidence/13-negative-control.log` |
+| AC2 | 运维角色解 `cmk_app` 无权限 | `evidence/10-ac2-ops-decrypt-cmk-app.log`：AC2-01 运维角色 `Decrypt cmk_app` → 403 `Forbidden.RAM` / `Decision=ImplicitDeny` / `policy_effect=none` / 无命中语句（策略未授予 `kms:Decrypt`）；AC2-02 同一角色的 `ScheduleKeyDeletion` → 200（可管理），`RESULT: cases=2 failed=0`。日志末的 `scope=informational` 用例只说明「未被 Allow 的动作一律 ImplicitDeny」，不是本 AC 的判定对象。另见 `evidence/06-ram-boundary.log`、`evidence/12-cloud-endpoint-probe.log`、`evidence/13-negative-control.log` |
 | AC3 | 应用角色读本环境凭据可、读他环境被拒 | `evidence/11-ac3-app-secret-scope.log`：AC3-01 `mbrspace/dev/db_password` → 200 + `ACSCurrent`；AC3-02 `mbrspace/prod/db_password` → 403 `ImplicitDeny`；AC3-03 `PutSecretValue` → 403；AC3-04 解 `cmk_data` → 200。原始记录见 `evidence/ac-invocations.json` |
 | AC4 | README 两段回滚说明 | 第 8 节（取消计划删除）、第 9 节（凭据版本回退） |
 
@@ -250,6 +254,8 @@ Terraform 侧配套动作：如果是误删，先把 `alicloud_kms_key` 资源�
   告警系统接收 `alert_webhook_url` 里登记的 webhook。
 - 无其他外部依赖，不引入任何向境外发送数据的 SDK；`scripts/kms_openapi.py` 只会连接
   `kms.{region}.aliyuncs.com`（阿里云境内端点），stub 模式完全不联网。
+- 策略的单一事实来源是 `modules/kms/policies/*.json.tftpl`；`rendered/*.json` 只是快照，
+  协议网关与判定脚本每次运行都从模板重新渲染，并与快照做逐字节比对（`RENDER_MATCH`）。
 - 样例数据全部为虚构值（前缀 `mbrspace`、webhook 使用 `.invalid` 保留域、账号 ID 为演示号段）。
 
 ## 11. 已验证与未验证
@@ -260,7 +266,8 @@ Terraform 侧配套动作：如果是误删，先把 `alicloud_kms_key` 资源�
 - `modules/kms` 与 `envs/dev` 的 `init -backend=false` + `validate` 均为 Success，无 warning；
 - `envs/dev` 离线 plan 成功，19 个资源待创建，三个 CMK 的轮换与删除等待期字段如 AC1 所述；
 - 源码级语义断言、RAM 边界正反断言、策略渲染、AC2/AC3 请求级调用取证（`evidence/10`、`11`）、
-  真实端点探测（`evidence/12`）、反向对照（`evidence/13`）、unittest 全部通过。
+  真实端点探测（`evidence/12`）、反向对照（`evidence/13`）、网关运行时渲染自检
+  （`RENDER_MATCH=ok`）、unittest 全部通过。
 
 未验证（需要云凭据，本单不具备）：真实 `apply`、真实账号返回的 `AccessDenied` 响应、真实轮换事件。
 本 README 与证据目录不包含任何伪造的云上调用日志：`evidence/12` 是真实端点返回的真实响应，

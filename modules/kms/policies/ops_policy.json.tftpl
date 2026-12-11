@@ -43,19 +43,6 @@
       "Resource": [
         "${secret_arn_prefix}*"
       ]
-    },
-    {
-      "Effect": "Deny",
-      "Action": [
-        "kms:Decrypt",
-        "kms:GenerateDataKey",
-        "kms:GenerateDataKeyWithoutPlaintext",
-        "kms:ReEncryptFrom",
-        "kms:ReEncryptTo"
-      ],
-      "Resource": [
-        "${key_arn_app}"
-      ]
     }
   ]
 }

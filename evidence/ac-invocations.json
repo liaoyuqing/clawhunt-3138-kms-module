@@ -1,8 +1,50 @@
 {
-  "generated": "2026-12-12T01:39:25+0800",
+  "generated": "2026-12-12T01:59:18+0800",
   "transport": "stub",
   "region": "cn-hangzhou",
   "account_id": "1099887766554433",
+  "policy_render": {
+    "origin": "rendered from .tftpl at runtime",
+    "sources": [
+      "modules/kms/policies/app_policy.json.tftpl",
+      "modules/kms/policies/ops_policy.json.tftpl"
+    ],
+    "policies": [
+      {
+        "environment": "dev",
+        "name": "app",
+        "sha256": "38813c6487600a374399fc7745055e4d278df7c55491803c61dc13ff5d52f2ca",
+        "snapshot": "modules/kms/policies/rendered/dev/app_policy.json",
+        "snapshot_sha256": "38813c6487600a374399fc7745055e4d278df7c55491803c61dc13ff5d52f2ca",
+        "match": true
+      },
+      {
+        "environment": "dev",
+        "name": "ops",
+        "sha256": "2b34145a8e43a7480a443fc67b301655562c58a93aa8d96d04d8d644e3f1f402",
+        "snapshot": "modules/kms/policies/rendered/dev/ops_policy.json",
+        "snapshot_sha256": "2b34145a8e43a7480a443fc67b301655562c58a93aa8d96d04d8d644e3f1f402",
+        "match": true
+      },
+      {
+        "environment": "prod",
+        "name": "app",
+        "sha256": "d6cdcd93875f6bf7fa69472366f9574dd64800df801273cbc6635db6240903e6",
+        "snapshot": "modules/kms/policies/rendered/prod/app_policy.json",
+        "snapshot_sha256": "d6cdcd93875f6bf7fa69472366f9574dd64800df801273cbc6635db6240903e6",
+        "match": true
+      },
+      {
+        "environment": "prod",
+        "name": "ops",
+        "sha256": "9ba4d110acc0b222208a79fb4d79f5e95e6254ef2f2ed88c6063fc98ab82b29a",
+        "snapshot": "modules/kms/policies/rendered/prod/ops_policy.json",
+        "snapshot_sha256": "9ba4d110acc0b222208a79fb4d79f5e95e6254ef2f2ed88c6063fc98ab82b29a",
+        "match": true
+      }
+    ],
+    "render_match": true
+  },
   "cases": [
     {
       "case": "AC2-01",
@@ -13,32 +55,33 @@
       "action": "Decrypt",
       "permission": "kms:Decrypt",
       "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
-      "expected": "Deny",
-      "actual": "Deny",
+      "expected": "ImplicitDeny",
+      "actual": "ImplicitDeny",
       "http_status": 403,
       "error_code": "Forbidden.RAM",
-      "request_id": "83fa384a-7ce6-44bf-b1dd-5191c3336597",
-      "matched_statement": 2,
+      "request_id": "503af2b4-da4f-4e4e-84c5-71a6b1ca88fe",
+      "policy_effect": "none",
+      "matched_statement": null,
       "request": {
         "method": "POST",
         "host": "kms.cn-hangzhou.aliyuncs.com",
         "path": "/",
-        "timestamp": "2026-12-11T17:39:25Z",
-        "signature_nonce": "a2a6d13b-368d-4430-8146-3571755911de",
+        "timestamp": "2026-12-11T17:59:18Z",
+        "signature_nonce": "73239db5-a4f0-4403-b274-a6f4c8f6a064",
         "signature_method": "HMAC-SHA1",
-        "authorization": "acs stub-principal-ops:/TTRbRLIJmuq...",
+        "authorization": "acs stub-principal-ops:fDhwCdsB4nno...",
         "auth_style": "authorization-header",
         "business_params": {
           "KeyId": "key-0000app00000000000000000000002"
         }
       },
       "response_body": {
-        "RequestId": "83fa384a-7ce6-44bf-b1dd-5191c3336597",
+        "RequestId": "503af2b4-da4f-4e4e-84c5-71a6b1ca88fe",
         "HostId": "kms.cn-hangzhou.aliyuncs.com",
         "Code": "Forbidden.RAM",
         "Message": "User not authorized to operate on the specified resource, or this API does not support RAM.",
-        "Decision": "Deny",
-        "MatchedStatement": 2
+        "Decision": "ImplicitDeny",
+        "MatchedStatement": null
       },
       "ok": true
     },
@@ -55,16 +98,17 @@
       "actual": "Allow",
       "http_status": 200,
       "error_code": "",
-      "request_id": "1e0f69de-4e6e-4f7d-8eaf-25dd1488a7e2",
+      "request_id": "c02b8139-6d33-420e-b983-125eabcb1e4a",
+      "policy_effect": "Allow",
       "matched_statement": 0,
       "request": {
         "method": "POST",
         "host": "kms.cn-hangzhou.aliyuncs.com",
         "path": "/",
-        "timestamp": "2026-12-11T17:39:25Z",
-        "signature_nonce": "8cb3f666-da1e-4e3d-b7f4-93767cd35b63",
+        "timestamp": "2026-12-11T17:59:18Z",
+        "signature_nonce": "9bcc4965-0f2d-47a0-9199-60ddaa1397f2",
         "signature_method": "HMAC-SHA1",
-        "authorization": "acs stub-principal-ops:J7odwWWfmxeO...",
+        "authorization": "acs stub-principal-ops:crtGBpU+HUsO...",
         "auth_style": "authorization-header",
         "business_params": {
           "KeyId": "key-0000app00000000000000000000002",
@@ -73,8 +117,8 @@
       },
       "response_body": {
         "KeyId": "key-0000app00000000000000000000002",
-        "DeletionDate": "2027-01-10T17:39:25Z",
-        "RequestId": "1e0f69de-4e6e-4f7d-8eaf-25dd1488a7e2",
+        "DeletionDate": "2027-01-10T17:59:18Z",
+        "RequestId": "c02b8139-6d33-420e-b983-125eabcb1e4a",
         "MatchedStatement": 0,
         "Decision": "Allow"
       },
@@ -93,16 +137,17 @@
       "actual": "Allow",
       "http_status": 200,
       "error_code": "",
-      "request_id": "681b1126-9fb9-44fb-9f14-2283c141ec49",
+      "request_id": "1069210d-276d-42bb-8149-d084f0c13f87",
+      "policy_effect": "Allow",
       "matched_statement": 1,
       "request": {
         "method": "POST",
         "host": "kms.cn-hangzhou.aliyuncs.com",
         "path": "/",
-        "timestamp": "2026-12-11T17:39:25Z",
-        "signature_nonce": "5c0626d7-0a6c-40fe-97cb-6d6b15d4aea1",
+        "timestamp": "2026-12-11T17:59:18Z",
+        "signature_nonce": "02f416ba-dc68-4932-98bb-e42e00eb1070",
         "signature_method": "HMAC-SHA1",
-        "authorization": "acs stub-principal-app:7NX6dhNPj4B8...",
+        "authorization": "acs stub-principal-app:/2OcfzS6POlh...",
         "auth_style": "authorization-header",
         "business_params": {
           "SecretName": "mbrspace/dev/db_password"
@@ -116,7 +161,7 @@
           "ACSCurrent"
         ],
         "CreateTime": "2026-01-01T00:00:00Z",
-        "RequestId": "681b1126-9fb9-44fb-9f14-2283c141ec49",
+        "RequestId": "1069210d-276d-42bb-8149-d084f0c13f87",
         "MatchedStatement": 1,
         "Decision": "Allow"
       },
@@ -135,23 +180,24 @@
       "actual": "ImplicitDeny",
       "http_status": 403,
       "error_code": "Forbidden.RAM",
-      "request_id": "b8e78aff-771e-424a-9953-7cda54167469",
+      "request_id": "941a42f9-ab96-4b06-a589-e65a03846c44",
+      "policy_effect": "none",
       "matched_statement": null,
       "request": {
         "method": "POST",
         "host": "kms.cn-hangzhou.aliyuncs.com",
         "path": "/",
-        "timestamp": "2026-12-11T17:39:25Z",
-        "signature_nonce": "2424db06-5d14-4828-9a46-5a8a56aabdeb",
+        "timestamp": "2026-12-11T17:59:18Z",
+        "signature_nonce": "f05527c8-bd25-43b6-becf-ed35b9ab7b27",
         "signature_method": "HMAC-SHA1",
-        "authorization": "acs stub-principal-app:oPQbvyEIJUFk...",
+        "authorization": "acs stub-principal-app:fWBuU0uqJClW...",
         "auth_style": "authorization-header",
         "business_params": {
           "SecretName": "mbrspace/prod/db_password"
         }
       },
       "response_body": {
-        "RequestId": "b8e78aff-771e-424a-9953-7cda54167469",
+        "RequestId": "941a42f9-ab96-4b06-a589-e65a03846c44",
         "HostId": "kms.cn-hangzhou.aliyuncs.com",
         "Code": "Forbidden.RAM",
         "Message": "User not authorized to operate on the specified resource, or this API does not support RAM.",
@@ -173,16 +219,17 @@
       "actual": "ImplicitDeny",
       "http_status": 403,
       "error_code": "Forbidden.RAM",
-      "request_id": "cf20f335-5411-4f53-ba9b-8724a0632c9f",
+      "request_id": "ea722c9e-04c8-460d-bdb9-ef1312a64e93",
+      "policy_effect": "none",
       "matched_statement": null,
       "request": {
         "method": "POST",
         "host": "kms.cn-hangzhou.aliyuncs.com",
         "path": "/",
-        "timestamp": "2026-12-11T17:39:25Z",
-        "signature_nonce": "b438a7dd-e9fe-4466-9c92-dd5e75129b0b",
+        "timestamp": "2026-12-11T17:59:18Z",
+        "signature_nonce": "0cd2e511-a0d4-47a5-81cd-56f4551bd256",
         "signature_method": "HMAC-SHA1",
-        "authorization": "acs stub-principal-app:P2HNl2T/Z8Hy...",
+        "authorization": "acs stub-principal-app:lBAZpt5bdT6I...",
         "auth_style": "authorization-header",
         "business_params": {
           "SecretName": "mbrspace/dev/db_password",
@@ -190,7 +237,7 @@
         }
       },
       "response_body": {
-        "RequestId": "cf20f335-5411-4f53-ba9b-8724a0632c9f",
+        "RequestId": "ea722c9e-04c8-460d-bdb9-ef1312a64e93",
         "HostId": "kms.cn-hangzhou.aliyuncs.com",
         "Code": "Forbidden.RAM",
         "Message": "User not authorized to operate on the specified resource, or this API does not support RAM.",
@@ -212,16 +259,17 @@
       "actual": "Allow",
       "http_status": 200,
       "error_code": "",
-      "request_id": "73fa320c-110e-48eb-98ab-87b3dce51f52",
+      "request_id": "64f7e0dd-d678-4d95-92ea-13640fc2e8da",
+      "policy_effect": "Allow",
       "matched_statement": 0,
       "request": {
         "method": "POST",
         "host": "kms.cn-hangzhou.aliyuncs.com",
         "path": "/",
-        "timestamp": "2026-12-11T17:39:25Z",
-        "signature_nonce": "792e0613-f213-4a6f-b9d2-9aa4d8f474c8",
+        "timestamp": "2026-12-11T17:59:18Z",
+        "signature_nonce": "e0218002-b296-450d-9845-7d41ce471bbb",
         "signature_method": "HMAC-SHA1",
-        "authorization": "acs stub-principal-app:vogYvRje1wjG...",
+        "authorization": "acs stub-principal-app:ZIh3qBZBe3q5...",
         "auth_style": "authorization-header",
         "business_params": {
           "KeyId": "key-0000data0000000000000000000001"
@@ -231,7 +279,7 @@
         "KeyId": "key-0000data0000000000000000000001",
         "KeyVersionId": "v1",
         "Plaintext": "c3ludGhldGljLXBsYWludGV4dC1mb3ItYWMtZXZpZGVuY2U=",
-        "RequestId": "73fa320c-110e-48eb-98ab-87b3dce51f52",
+        "RequestId": "64f7e0dd-d678-4d95-92ea-13640fc2e8da",
         "MatchedStatement": 0,
         "Decision": "Allow"
       },
@@ -252,23 +300,24 @@
       "actual": "ImplicitDeny",
       "http_status": 403,
       "error_code": "Forbidden.RAM",
-      "request_id": "f98b62dc-a223-4e5d-9be8-2a8b7ff47fb4",
+      "request_id": "e6a53315-1a4a-43f3-abe2-2f0265e011a5",
+      "policy_effect": "none",
       "matched_statement": null,
       "request": {
         "method": "POST",
         "host": "kms.cn-hangzhou.aliyuncs.com",
         "path": "/",
-        "timestamp": "2026-12-11T17:39:25Z",
-        "signature_nonce": "8eca994e-cd81-451b-a9a0-04e4afc09aba",
+        "timestamp": "2026-12-11T17:59:18Z",
+        "signature_nonce": "1be36355-cf4e-4cdf-97b5-d0863c5b342d",
         "signature_method": "HMAC-SHA1",
-        "authorization": "acs stub-principal-ops:xLwLdASkY43x...",
+        "authorization": "acs stub-principal-ops:vCPEARJt2PkQ...",
         "auth_style": "authorization-header",
         "business_params": {
           "KeyId": "key-0000data0000000000000000000001"
         }
       },
       "response_body": {
-        "RequestId": "f98b62dc-a223-4e5d-9be8-2a8b7ff47fb4",
+        "RequestId": "e6a53315-1a4a-43f3-abe2-2f0265e011a5",
         "HostId": "kms.cn-hangzhou.aliyuncs.com",
         "Code": "Forbidden.RAM",
         "Message": "User not authorized to operate on the specified resource, or this API does not support RAM.",

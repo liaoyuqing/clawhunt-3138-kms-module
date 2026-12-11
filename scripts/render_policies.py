@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -27,6 +28,20 @@ ENVIRONMENTS = {
     "prod": {"prefix": "mbrspace", "env": "prod"},
 }
 INTERPOLATION = re.compile(r"\$\{([A-Za-z0-9_]+)\}")
+POLICY_ROLES = ("app", "ops")
+
+
+def canonical_text(text):
+    """渲染文本的规范化形式（保证以单个换行结尾），写入与比对都用它。"""
+    return text if text.endswith("\n") else text + "\n"
+
+
+def sha256_text(text):
+    return hashlib.sha256(canonical_text(text).encode("utf-8")).hexdigest()
+
+
+def rendered_path(root, environment, name):
+    return Path(root) / "modules" / "kms" / "policies" / "rendered" / environment / ("%s_policy.json" % name)
 
 
 def policy_variables(prefix, environment, region=DEFAULT_REGION, account_id=SAMPLE_ACCOUNT_ID, key_ids=None):
@@ -70,6 +85,35 @@ def render_environment(root, environment, region=DEFAULT_REGION, account_id=SAMP
     return rendered
 
 
+def render_all_environments(root, region=DEFAULT_REGION, account_id=SAMPLE_ACCOUNT_ID):
+    """渲染全部环境，返回 {environment: {role: (text, document)}}。"""
+    root = Path(root)
+    return {
+        environment: render_environment(root, environment, region, account_id)
+        for environment in ENVIRONMENTS
+    }
+
+
+def render_snapshot_report(root, region=DEFAULT_REGION, account_id=SAMPLE_ACCOUNT_ID):
+    """把运行时渲染结果与仓库内 rendered/*.json 逐字节比对，返回 [(env, role, sha, snapshot_sha, match)]。"""
+    report = []
+    for environment, rendered in render_all_environments(root, region, account_id).items():
+        for name in POLICY_ROLES:
+            text, _document = rendered[name]
+            runtime = canonical_text(text)
+            snapshot_file = rendered_path(root, environment, name)
+            snapshot = snapshot_file.read_text(encoding="utf-8") if snapshot_file.exists() else ""
+            report.append({
+                "environment": environment,
+                "name": name,
+                "sha256": sha256_text(runtime),
+                "snapshot_sha256": sha256_text(snapshot) if snapshot else "",
+                "snapshot": snapshot_file,
+                "match": snapshot == runtime,
+            })
+    return report
+
+
 def validate_document(name, document):
     """结构校验：Version、Statement 数量、Effect 取值、Action/Resource 非空。"""
     problems = []
@@ -109,7 +153,7 @@ def main(argv=None):
         for name, (text, document) in rendered.items():
             target = output_dir / environment / ("%s_policy.json" % name)
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
+            target.write_text(canonical_text(text), encoding="utf-8")
             issues = validate_document("%s/%s" % (environment, name), document)
             problems.extend(issues)
             statements = document.get("Statement", [])

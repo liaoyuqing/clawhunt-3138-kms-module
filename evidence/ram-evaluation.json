@@ -86,19 +86,6 @@
             "Resource": [
               "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/dev/*"
             ]
-          },
-          {
-            "Effect": "Deny",
-            "Action": [
-              "kms:Decrypt",
-              "kms:GenerateDataKey",
-              "kms:GenerateDataKeyWithoutPlaintext",
-              "kms:ReEncryptFrom",
-              "kms:ReEncryptTo"
-            ],
-            "Resource": [
-              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002"
-            ]
           }
         ]
       }
@@ -174,19 +161,6 @@
             ],
             "Resource": [
               "acs:kms:cn-hangzhou:1099887766554433:secret/mbrspace/prod/*"
-            ]
-          },
-          {
-            "Effect": "Deny",
-            "Action": [
-              "kms:Decrypt",
-              "kms:GenerateDataKey",
-              "kms:GenerateDataKeyWithoutPlaintext",
-              "kms:ReEncryptFrom",
-              "kms:ReEncryptTo"
-            ],
-            "Resource": [
-              "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002"
             ]
           }
         ]
@@ -308,11 +282,11 @@
       "role": "ops",
       "action": "kms:Decrypt",
       "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
-      "expected": "Deny",
-      "actual": "Deny",
-      "statement": 2,
+      "expected": "ImplicitDeny",
+      "actual": "ImplicitDeny",
+      "statement": null,
       "ok": true,
-      "note": "运维角色解应用层密钥被显式 Deny（AC2）"
+      "note": "运维角色解应用层密钥：策略未授予 Decrypt（隐式拒绝，AC2）"
     },
     {
       "id": "ops-cmk-app-generate-data-key",
@@ -320,11 +294,11 @@
       "role": "ops",
       "action": "kms:GenerateDataKey",
       "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
-      "expected": "Deny",
-      "actual": "Deny",
-      "statement": 2,
+      "expected": "ImplicitDeny",
+      "actual": "ImplicitDeny",
+      "statement": null,
       "ok": true,
-      "note": "运维角色生成应用层数据密钥被 Deny"
+      "note": "运维角色生成应用层数据密钥：策略未授予（隐式拒绝）"
     },
     {
       "id": "ops-cmk-app-reencrypt",
@@ -332,11 +306,11 @@
       "role": "ops",
       "action": "kms:ReEncryptFrom",
       "resource": "acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002",
-      "expected": "Deny",
-      "actual": "Deny",
-      "statement": 2,
+      "expected": "ImplicitDeny",
+      "actual": "ImplicitDeny",
+      "statement": null,
       "ok": true,
-      "note": "运维角色重加密来源被 Deny"
+      "note": "运维角色重加密来源：策略未授予（隐式拒绝）"
     },
     {
       "id": "ops-cmk-data-decrypt",
@@ -435,9 +409,33 @@
       "note": "运维角色不可新建密钥"
     }
   ],
+  "assertions": [
+    {
+      "id": "dev.ops.no_explicit_deny",
+      "ok": true,
+      "message": "ops 策略没有 Effect=Deny 语句（deny 序号=无）"
+    },
+    {
+      "id": "dev.ops.no_decrypt_grant",
+      "ok": true,
+      "message": "ops 的 Allow 里不含解密类动作（命中=无）"
+    },
+    {
+      "id": "prod.ops.no_explicit_deny",
+      "ok": true,
+      "message": "ops 策略没有 Effect=Deny 语句（deny 序号=无）"
+    },
+    {
+      "id": "prod.ops.no_decrypt_grant",
+      "ok": true,
+      "message": "ops 的 Allow 里不含解密类动作（命中=无）"
+    }
+  ],
   "summary": {
     "cases": 20,
     "passed": 20,
-    "failed": 0
+    "failed": 0,
+    "assertions": 4,
+    "assertion_failed": 0
   }
 }

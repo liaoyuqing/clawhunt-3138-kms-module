@@ -66,8 +66,14 @@ class GatewayTest(unittest.TestCase):
         record = self.call("ops", "Decrypt", {"KeyId": render_policies.SAMPLE_KEY_IDS["app"]})
         self.assertEqual(403, record["response"]["status"])
         self.assertEqual("Forbidden.RAM", record["error"]["code"])
-        self.assertEqual("Deny", record["response"]["body"]["Decision"])
-        self.assertEqual(2, record["response"]["body"]["MatchedStatement"])
+        self.assertEqual("ImplicitDeny", record["response"]["body"]["Decision"])
+        self.assertIsNone(record["response"]["body"]["MatchedStatement"])
+
+    def test_gateway_renders_policies_at_runtime(self):
+        _gateway, provenance = gateway_module.load_gateway("dev", ROOT, collect=True, verbose=False)
+        self.assertEqual("rendered from .tftpl at runtime", provenance["origin"])
+        self.assertEqual(4, len(provenance["policies"]))
+        self.assertTrue(provenance["render_match"])
 
     def test_ops_can_schedule_key_deletion(self):
         record = self.call("ops", "ScheduleKeyDeletion", {"KeyId": render_policies.SAMPLE_KEY_IDS["app"], "PendingWindowInDays": "30"})
@@ -120,17 +126,18 @@ class GatewayTest(unittest.TestCase):
 
 
 class AcceptanceCaseGroupingTest(unittest.TestCase):
-    """AC2 的判定对象只有 cmk_app 的显式 Deny；数据密钥边界用例单独成组，不计入 AC 计数。"""
+    """AC2 的判定对象只有 cmk_app 的 Decrypt（策略未授予 → 隐式拒绝）；边界用例单独成组。"""
 
     def setUp(self):
         import ac_cloud_call
 
         self.module = ac_cloud_call
 
-    def test_ac2_cases_are_only_the_explicit_deny_pair(self):
+    def test_ac2_cases_are_only_the_decrypt_and_manage_pair(self):
         ac2 = [case for case in self.module.CASES if case[1] == "AC2"]
         self.assertEqual(["AC2-01", "AC2-02"], [case[0] for case in ac2])
         self.assertEqual(["Decrypt", "ScheduleKeyDeletion"], [case[3] for case in ac2])
+        self.assertEqual("ImplicitDeny", ac2[0][5])
 
     def test_data_key_probe_is_informational_and_not_an_ac_case(self):
         self.assertNotIn("AC2-03", [case[0] for case in self.module.CASES])

@@ -25,11 +25,11 @@ class RamBoundaryTest(unittest.TestCase):
 
     def test_ac2_ops_cannot_decrypt_app_key(self):
         item = self.results["ops-cmk-app-decrypt"]
-        self.assertEqual("Deny", item["actual"])
-        self.assertEqual(2, item["statement"], "应命中第 3 条（索引 2）显式 Deny")
+        self.assertEqual("ImplicitDeny", item["actual"])
+        self.assertIsNone(item["statement"], "策略没有 Deny 语句，不应命中任何语句")
 
     def test_ac2_ops_cannot_generate_data_key_on_app_key(self):
-        self.assertEqual("Deny", self.results["ops-cmk-app-generate-data-key"]["actual"])
+        self.assertEqual("ImplicitDeny", self.results["ops-cmk-app-generate-data-key"]["actual"])
 
     def test_ac3_app_reads_own_env_secret(self):
         self.assertEqual("Allow", self.results["app-secret-dev-get"]["actual"])
@@ -63,12 +63,20 @@ class RamBoundaryTest(unittest.TestCase):
         self.assertTrue(boundary.resource_matches("acs:kms:*:secret/mbrspace/dev/*", "acs:kms:cn-hangzhou:1:secret/mbrspace/dev/db_password"))
         self.assertFalse(boundary.resource_matches("acs:kms:*:secret/mbrspace/dev/*", "acs:kms:cn-hangzhou:1:secret/mbrspace/prod/db_password"))
 
-    def test_negative_control_removing_deny_would_allow(self):
+    def test_ops_policy_has_no_explicit_deny_and_no_decrypt_grant(self):
+        for environment in (self.dev, self.prod):
+            statements = environment["ops"][1]["Statement"]
+            self.assertEqual([], [s for s in statements if s.get("Effect") == "Deny"])
+            allowed = {action for s in statements for action in s["Action"]}
+            for forbidden in ("kms:Decrypt", "kms:GenerateDataKey", "kms:ReEncryptFrom", "kms:ReEncryptTo"):
+                self.assertNotIn(forbidden, allowed)
+        self.assertTrue(all(item["ok"] for item in boundary.policy_assertions(self.dev, self.prod)))
+
+    def test_negative_control_adding_allow_would_allow(self):
         document = copy.deepcopy(self.dev["ops"][1])
-        document["Statement"] = [s for s in document["Statement"] if s.get("Effect") != "Deny"]
         self.assertEqual("ImplicitDeny", boundary.evaluate(document, "kms:Decrypt", boundary.KEY_ARNS["app"])["decision"])
         widened = copy.deepcopy(document)
-        widened["Statement"].append({"Effect": "Allow", "Action": ["kms:*"], "Resource": ["*"]})
+        widened["Statement"].append({"Effect": "Allow", "Action": ["kms:Decrypt"], "Resource": [boundary.KEY_ARNS["app"]]})
         self.assertEqual("Allow", boundary.evaluate(widened, "kms:Decrypt", boundary.KEY_ARNS["app"])["decision"])
 
     def test_unrelated_action_is_implicit_deny(self):

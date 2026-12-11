@@ -1,5 +1,5 @@
 # command: python scripts/ram_boundary_check.py
-# generated: 2026-12-12T01:39:24+08:00
+# generated: 2026-12-12T01:59:17+08:00
 RAM 策略边界正反断言（策略来自 modules/kms/policies/*.json.tftpl 渲染，本地求值）
 region=cn-hangzhou account=1099887766554433 prefix=mbrspace
 
@@ -12,9 +12,9 @@ region=cn-hangzhou account=1099887766554433 prefix=mbrspace
 [PASS] app-cmk-prod-decrypt                       env=dev  role=app expected=ImplicitDeny actual=ImplicitDeny stmt=None
 [PASS] app-schedule-deletion                      env=dev  role=app expected=ImplicitDeny actual=ImplicitDeny stmt=None
 [PASS] app-put-secret                             env=dev  role=app expected=ImplicitDeny actual=ImplicitDeny stmt=None
-[PASS] ops-cmk-app-decrypt                        env=dev  role=ops expected=Deny         actual=Deny         stmt=2
-[PASS] ops-cmk-app-generate-data-key              env=dev  role=ops expected=Deny         actual=Deny         stmt=2
-[PASS] ops-cmk-app-reencrypt                      env=dev  role=ops expected=Deny         actual=Deny         stmt=2
+[PASS] ops-cmk-app-decrypt                        env=dev  role=ops expected=ImplicitDeny actual=ImplicitDeny stmt=None
+[PASS] ops-cmk-app-generate-data-key              env=dev  role=ops expected=ImplicitDeny actual=ImplicitDeny stmt=None
+[PASS] ops-cmk-app-reencrypt                      env=dev  role=ops expected=ImplicitDeny actual=ImplicitDeny stmt=None
 [PASS] ops-cmk-data-decrypt                       env=dev  role=ops expected=ImplicitDeny actual=ImplicitDeny stmt=None
 [PASS] ops-secret-dev-get                         env=dev  role=ops expected=Allow        actual=Allow        stmt=1
 [PASS] ops-cmk-app-describe                       env=dev  role=ops expected=Allow        actual=Allow        stmt=0
@@ -23,7 +23,11 @@ region=cn-hangzhou account=1099887766554433 prefix=mbrspace
 [PASS] ops-cmk-app-rotation                       env=dev  role=ops expected=Allow        actual=Allow        stmt=0
 [PASS] ops-secret-version-stage                   env=dev  role=ops expected=Allow        actual=Allow        stmt=1
 [PASS] ops-create-key                             env=dev  role=ops expected=ImplicitDeny actual=ImplicitDeny stmt=None
+[PASS] dev.ops.no_explicit_deny                   ops 策略没有 Effect=Deny 语句（deny 序号=无）
+[PASS] dev.ops.no_decrypt_grant                   ops 的 Allow 里不含解密类动作（命中=无）
+[PASS] prod.ops.no_explicit_deny                  ops 策略没有 Effect=Deny 语句（deny 序号=无）
+[PASS] prod.ops.no_decrypt_grant                  ops 的 Allow 里不含解密类动作（命中=无）
 
 evaluation: evidence/ram-evaluation.json
-RESULT: PASS cases=20 failed=0
+RESULT: PASS cases=20 failed=0 assertions=4 failed=0
 CHECK_EXIT=0

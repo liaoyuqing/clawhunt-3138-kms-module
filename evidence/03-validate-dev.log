@@ -1,12 +1,12 @@
 # command: terraform -chdir=envs/dev init -backend=false; terraform -chdir=envs/dev validate
-# generated: 2026-12-12T01:39:18+08:00
+# generated: 2026-12-12T01:59:11+08:00
 # INIT
 Initializing modules...
 Initializing provider plugins...
-- Reusing previous version of aliyun/alicloud from the dependency lock file
 - Reusing previous version of hashicorp/random from the dependency lock file
-- Using previously-installed aliyun/alicloud v1.294.0
+- Reusing previous version of aliyun/alicloud from the dependency lock file
 - Using previously-installed hashicorp/random v3.9.1
+- Using previously-installed aliyun/alicloud v1.294.0
 
 Terraform has been successfully initialized!
 

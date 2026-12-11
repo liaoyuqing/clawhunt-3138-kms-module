@@ -1,5 +1,5 @@
 # command: python -m unittest discover -s tests -v
-# generated: 2026-12-12T01:39:26+08:00
+# generated: 2026-12-12T01:59:20+08:00
 test_inventory_has_five_rows (test_docs.DocsTest.test_inventory_has_five_rows) ... ok
 test_no_real_domains (test_docs.DocsTest.test_no_real_domains) ... ok
 test_outputs_do_not_expose_secret_data (test_docs.DocsTest.test_outputs_do_not_expose_secret_data) ... ok
@@ -8,12 +8,13 @@ test_readme_documents_naming_rule (test_docs.DocsTest.test_readme_documents_nami
 test_readme_has_test_commands (test_docs.DocsTest.test_readme_has_test_commands) ... ok
 test_readme_required_sections (test_docs.DocsTest.test_readme_required_sections) ... ok
 test_readme_rollback_commands (test_docs.DocsTest.test_readme_rollback_commands) ... ok
-test_ac2_cases_are_only_the_explicit_deny_pair (test_kms_openapi.AcceptanceCaseGroupingTest.test_ac2_cases_are_only_the_explicit_deny_pair) ... ok
+test_ac2_cases_are_only_the_decrypt_and_manage_pair (test_kms_openapi.AcceptanceCaseGroupingTest.test_ac2_cases_are_only_the_decrypt_and_manage_pair) ... ok
 test_data_key_probe_is_informational_and_not_an_ac_case (test_kms_openapi.AcceptanceCaseGroupingTest.test_data_key_probe_is_informational_and_not_an_ac_case) ... ok
 test_app_can_decrypt_data_key (test_kms_openapi.GatewayTest.test_app_can_decrypt_data_key) ... ok
 test_app_cannot_read_other_environment_secret (test_kms_openapi.GatewayTest.test_app_cannot_read_other_environment_secret) ... ok
 test_app_cannot_write_secret (test_kms_openapi.GatewayTest.test_app_cannot_write_secret) ... ok
 test_app_reads_own_environment_secret (test_kms_openapi.GatewayTest.test_app_reads_own_environment_secret) ... ok
+test_gateway_renders_policies_at_runtime (test_kms_openapi.GatewayTest.test_gateway_renders_policies_at_runtime) ... ok
 test_ops_can_schedule_key_deletion (test_kms_openapi.GatewayTest.test_ops_can_schedule_key_deletion) ... ok
 test_ops_cannot_decrypt_app_key (test_kms_openapi.GatewayTest.test_ops_cannot_decrypt_app_key) ... ok
 test_resource_mapping_uses_arn_suffix (test_kms_openapi.GatewayTest.test_resource_mapping_uses_arn_suffix) ... ok
@@ -41,7 +42,8 @@ test_app_policy_cannot_manage_keys (test_policies_render.PoliciesRenderTest.test
 test_app_policy_covers_three_keys (test_policies_render.PoliciesRenderTest.test_app_policy_covers_three_keys) ... ok
 test_missing_variable_raises (test_policies_render.PoliciesRenderTest.test_missing_variable_raises) ... ok
 test_no_leftover_interpolation (test_policies_render.PoliciesRenderTest.test_no_leftover_interpolation) ... ok
-test_ops_policy_only_denies_app_decrypt (test_policies_render.PoliciesRenderTest.test_ops_policy_only_denies_app_decrypt) ... ok
+test_ops_policy_grants_no_decrypt_and_has_no_deny (test_policies_render.PoliciesRenderTest.test_ops_policy_grants_no_decrypt_and_has_no_deny) ... ok
+test_runtime_rendering_matches_snapshot_files (test_policies_render.PoliciesRenderTest.test_runtime_rendering_matches_snapshot_files) ... ok
 test_secret_prefix_is_environment_scoped (test_policies_render.PoliciesRenderTest.test_secret_prefix_is_environment_scoped) ... ok
 test_validate_document_reports_bad_effect (test_policies_render.PoliciesRenderTest.test_validate_document_reports_bad_effect) ... ok
 test_ac2_ops_cannot_decrypt_app_key (test_ram_boundary.RamBoundaryTest.test_ac2_ops_cannot_decrypt_app_key) ... ok
@@ -51,13 +53,14 @@ test_ac3_app_reads_own_env_secret (test_ram_boundary.RamBoundaryTest.test_ac3_ap
 test_action_case_insensitive_and_wildcard (test_ram_boundary.RamBoundaryTest.test_action_case_insensitive_and_wildcard) ... ok
 test_all_cases_pass (test_ram_boundary.RamBoundaryTest.test_all_cases_pass) ... ok
 test_deny_precedence_over_allow (test_ram_boundary.RamBoundaryTest.test_deny_precedence_over_allow) ... ok
-test_negative_control_removing_deny_would_allow (test_ram_boundary.RamBoundaryTest.test_negative_control_removing_deny_would_allow) ... ok
+test_negative_control_adding_allow_would_allow (test_ram_boundary.RamBoundaryTest.test_negative_control_adding_allow_would_allow) ... ok
 test_ops_can_manage_but_not_read (test_ram_boundary.RamBoundaryTest.test_ops_can_manage_but_not_read) ... ok
+test_ops_policy_has_no_explicit_deny_and_no_decrypt_grant (test_ram_boundary.RamBoundaryTest.test_ops_policy_has_no_explicit_deny_and_no_decrypt_grant) ... ok
 test_resource_wildcard_is_anchored (test_ram_boundary.RamBoundaryTest.test_resource_wildcard_is_anchored) ... ok
 test_unrelated_action_is_implicit_deny (test_ram_boundary.RamBoundaryTest.test_unrelated_action_is_implicit_deny) ... ok
 
 ----------------------------------------------------------------------
-Ran 55 tests in 0.169s
+Ran 58 tests in 0.197s
 
 OK
 UNITTEST_EXIT=0

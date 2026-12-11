@@ -38,13 +38,19 @@ class PoliciesRenderTest(unittest.TestCase):
         for forbidden in ("kms:CreateKey", "kms:ScheduleKeyDeletion", "kms:PutSecretValue"):
             self.assertNotIn(forbidden, actions)
 
-    def test_ops_policy_only_denies_app_decrypt(self):
-        denies = [s for s in self.dev["ops"][1]["Statement"] if s["Effect"] == "Deny"]
-        self.assertEqual(1, len(denies))
-        self.assertIn("kms:Decrypt", denies[0]["Action"])
-        self.assertNotIn("kms:GetSecretValue", denies[0]["Action"])
-        allowed = {a for s in self.dev["ops"][1]["Statement"] if s["Effect"] == "Allow" for a in s["Action"]}
+    def test_ops_policy_grants_no_decrypt_and_has_no_deny(self):
+        statements = self.dev["ops"][1]["Statement"]
+        self.assertEqual([], [s for s in statements if s["Effect"] == "Deny"])
+        allowed = {a for s in statements if s["Effect"] == "Allow" for a in s["Action"]}
         self.assertIn("kms:GetSecretValue", allowed)
+        for forbidden in ("kms:Decrypt", "kms:GenerateDataKey", "kms:ReEncryptFrom", "kms:ReEncryptTo"):
+            self.assertNotIn(forbidden, allowed, "运维策略不应授予 %s" % forbidden)
+
+    def test_runtime_rendering_matches_snapshot_files(self):
+        report = render_policies.render_snapshot_report(ROOT)
+        self.assertEqual(4, len(report))
+        for item in report:
+            self.assertTrue(item["match"], "%s/%s 与 rendered 快照不一致" % (item["environment"], item["name"]))
 
     def test_secret_prefix_is_environment_scoped(self):
         dev_resource = self.dev["app"][1]["Statement"][1]["Resource"][0]
