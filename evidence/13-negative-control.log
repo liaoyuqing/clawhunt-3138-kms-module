@@ -1,20 +1,21 @@
 # 反向对照：删掉 ops 策略里的显式 Deny 后，同一条 Decrypt 请求的判定变化
 # command: python scripts/ac_cloud_call.py --negative-control
-# generated: 2026-12-12T00:54:08+0800
+# generated: 2026-12-12T01:39:25+0800
 # transport: stub
 # 说明：策略被放宽后同一请求应变成允许，证明前面的拒绝来自策略而非固定脚本输出。
 
 case=AC2-01
+  scope=ac
   role=ops principal=stub-principal-ops
   action=Decrypt permission=kms:Decrypt
   resource=acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002
   request=POST https://kms.cn-hangzhou.aliyuncs.com/ KeyId=key-0000app00000000000000000000002 Action=Decrypt Version=2016-01-20 SignatureMethod=HMAC-SHA1 SignatureVersion=1.0
-  authorization=acs stub-principal-ops:HVCFqhY3GxUJ... auth_style=authorization-header timestamp=2026-12-11T16:54:08Z
+  authorization=acs stub-principal-ops:SctyTL05GLdx... auth_style=authorization-header timestamp=2026-12-11T17:39:25Z
   http_status=200
   error_code=-
-  request_id=56f03324-7494-4938-8116-476b7ffd6cba
+  request_id=095ede4d-2d5d-49be-be83-6ca26f9984ed
   decision=Allow matched_statement=2
   expected=Allow result=PASS
-  response_body={"Decision": "Allow", "KeyId": "key-0000app00000000000000000000002", "KeyVersionId": "v1", "MatchedStatement": 2, "Plaintext": "c3ludGhldGljLXBsYWludGV4dC1mb3ItYWMtZXZpZGVuY2U=", "RequestId": "56f03324-7494-4938-8116-476b7ffd6cba"}
+  response_body={"Decision": "Allow", "KeyId": "key-0000app00000000000000000000002", "KeyVersionId": "v1", "MatchedStatement": 2, "Plaintext": "c3ludGhldGljLXBsYWludGV4dC1mb3ItYWMtZXZpZGVuY2U=", "RequestId": "095ede4d-2d5d-49be-be83-6ca26f9984ed"}
 
 RESULT: PASS cases=1 failed=0

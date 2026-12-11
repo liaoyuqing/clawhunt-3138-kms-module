@@ -1,5 +1,5 @@
 # command: python -m unittest discover -s tests -v
-# generated: 2026-12-12T00:54:09+08:00
+# generated: 2026-12-12T01:39:26+08:00
 test_inventory_has_five_rows (test_docs.DocsTest.test_inventory_has_five_rows) ... ok
 test_no_real_domains (test_docs.DocsTest.test_no_real_domains) ... ok
 test_outputs_do_not_expose_secret_data (test_docs.DocsTest.test_outputs_do_not_expose_secret_data) ... ok
@@ -8,6 +8,8 @@ test_readme_documents_naming_rule (test_docs.DocsTest.test_readme_documents_nami
 test_readme_has_test_commands (test_docs.DocsTest.test_readme_has_test_commands) ... ok
 test_readme_required_sections (test_docs.DocsTest.test_readme_required_sections) ... ok
 test_readme_rollback_commands (test_docs.DocsTest.test_readme_rollback_commands) ... ok
+test_ac2_cases_are_only_the_explicit_deny_pair (test_kms_openapi.AcceptanceCaseGroupingTest.test_ac2_cases_are_only_the_explicit_deny_pair) ... ok
+test_data_key_probe_is_informational_and_not_an_ac_case (test_kms_openapi.AcceptanceCaseGroupingTest.test_data_key_probe_is_informational_and_not_an_ac_case) ... ok
 test_app_can_decrypt_data_key (test_kms_openapi.GatewayTest.test_app_can_decrypt_data_key) ... ok
 test_app_cannot_read_other_environment_secret (test_kms_openapi.GatewayTest.test_app_cannot_read_other_environment_secret) ... ok
 test_app_cannot_write_secret (test_kms_openapi.GatewayTest.test_app_cannot_write_secret) ... ok
@@ -55,7 +57,7 @@ test_resource_wildcard_is_anchored (test_ram_boundary.RamBoundaryTest.test_resou
 test_unrelated_action_is_implicit_deny (test_ram_boundary.RamBoundaryTest.test_unrelated_action_is_implicit_deny) ... ok
 
 ----------------------------------------------------------------------
-Ran 53 tests in 0.153s
+Ran 55 tests in 0.169s
 
 OK
 UNITTEST_EXIT=0

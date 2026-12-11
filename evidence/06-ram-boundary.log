@@ -1,5 +1,5 @@
 # command: python scripts/ram_boundary_check.py
-# generated: 2026-12-12T00:54:07+08:00
+# generated: 2026-12-12T01:39:24+08:00
 RAM 策略边界正反断言（策略来自 modules/kms/policies/*.json.tftpl 渲染，本地求值）
 region=cn-hangzhou account=1099887766554433 prefix=mbrspace
 

@@ -156,7 +156,9 @@ AC2 / AC3 要求「运维角色解 `cmk_app` 返回无权限」「应用角色�
    把 Action 映射成 RAM 权限、按同一份策略求值，返回与云上同构的 JSON：允许为 200 + 业务字段，
    拒绝为 403 + `Code=Forbidden.RAM` + `Message` + `RequestId`。每条记录固定输出
    role / action / resource / expected / decision / http_status / error_code / request_id /
-   matched_statement / result 十个字段。
+   matched_statement / result 十个字段。AC2 的判定用例只有 AC2-01、AC2-02 两条（`RESULT: cases=2`）；
+   日志末尾另有一条 `scope=informational` 的边界说明（运维角色解 `cmk_data` 为 ImplicitDeny），
+   标注为不属于 AC2 判定对象、不计入 cases 计数。
 3. **真实端点层**（`--probe` → `evidence/12-cloud-endpoint-probe.log`）：同一份客户端直接向
    `kms.cn-hangzhou.aliyuncs.com` 发一次真实请求，云端解析签名与参数后返回
    `404 InvalidAccessKeyId.NotFound`（合成身份不是账号密钥），并带回真实 `RequestId`；
@@ -172,10 +174,10 @@ AC2 / AC3 要求「运维角色解 `cmk_app` 返回无权限」「应用角色�
     # 应用角色 / 运维角色各自的凭据，只放在环境变量里，不落盘
     export KMS_EVIDENCE_AK=<应用角色 AccessKeyId>
     export KMS_EVIDENCE_SK=<应用角色 AccessKeySecret>
-    python scripts/ac_cloud_call.py --mode live --role app   # → evidence/14-live-app.log
+    python scripts/ac_cloud_call.py --mode live --region cn-hangzhou --role app   # → evidence/14-live-app.log
     export KMS_EVIDENCE_AK=<运维角色 AccessKeyId>
     export KMS_EVIDENCE_SK=<运维角色 AccessKeySecret>
-    python scripts/ac_cloud_call.py --mode live --role ops   # → evidence/14-live-ops.log
+    python scripts/ac_cloud_call.py --mode live --region cn-hangzhou --role ops   # → evidence/14-live-ops.log
 
 前提是把第 3 节的变量换成该账号的 `prefix` / `env` / `account_id` 并 `terraform apply`，密钥 ID 与
 凭据名会随 `prefix` / `env` 变化（模块输出里有）。live 模式判定期望与 stub 模式相同：应用角色读
@@ -191,7 +193,7 @@ AC2 / AC3 要求「运维角色解 `cmk_app` 返回无权限」「应用角色�
 | AC | 要求 | 证据位置 |
 | --- | --- | --- |
 | AC1 | plan 中 3 个主密钥均开启自动轮换、删除等待 30 天 | `evidence/04-plan-offline.log`（真实 `terraform plan`，19 个资源，`automatic_rotation = "Enabled"` / `rotation_interval = "365d"` / `pending_window_in_days = 30`）；`evidence/05-plan-semantics.log` |
-| AC2 | 运维角色解 `cmk_app` 无权限 | `evidence/10-ac2-ops-decrypt-cmk-app.log`：AC2-01 运维角色 `Decrypt cmk_app` → 403 `Forbidden.RAM` / `MatchedStatement=2`；AC2-02 同一角色的 `ScheduleKeyDeletion` → 200（可管理）；AC2-03 解 `cmk_data` → 403 `ImplicitDeny`。另见 `evidence/06-ram-boundary.log`、`evidence/12-cloud-endpoint-probe.log`、`evidence/13-negative-control.log` |
+| AC2 | 运维角色解 `cmk_app` 无权限 | `evidence/10-ac2-ops-decrypt-cmk-app.log`：AC2-01 运维角色 `Decrypt cmk_app` → 403 `Forbidden.RAM` / `MatchedStatement=2`（0 基索引，即 `ops_policy` 第 3 段，Resource 只有 `cmk_app` 的 key）；AC2-02 同一角色的 `ScheduleKeyDeletion` → 200（可管理），`RESULT: cases=2 failed=0`。日志末的 `scope=informational` 用例只说明「未被 Allow 的动作一律 ImplicitDeny」，不是本 AC 的判定对象。另见 `evidence/06-ram-boundary.log`、`evidence/12-cloud-endpoint-probe.log`、`evidence/13-negative-control.log` |
 | AC3 | 应用角色读本环境凭据可、读他环境被拒 | `evidence/11-ac3-app-secret-scope.log`：AC3-01 `mbrspace/dev/db_password` → 200 + `ACSCurrent`；AC3-02 `mbrspace/prod/db_password` → 403 `ImplicitDeny`；AC3-03 `PutSecretValue` → 403；AC3-04 解 `cmk_data` → 200。原始记录见 `evidence/ac-invocations.json` |
 | AC4 | README 两段回滚说明 | 第 8 节（取消计划删除）、第 9 节（凭据版本回退） |
 

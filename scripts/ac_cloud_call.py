@@ -40,11 +40,16 @@ PREFIX = "mbrspace"
 CASES = [
     ("AC2-01", "AC2", "ops", "Decrypt", {"KeyId": KEY_IDS["app"]}, "Deny"),
     ("AC2-02", "AC2", "ops", "ScheduleKeyDeletion", {"KeyId": KEY_IDS["app"], "PendingWindowInDays": "30"}, "Allow"),
-    ("AC2-03", "AC2", "ops", "Decrypt", {"KeyId": KEY_IDS["data"]}, "ImplicitDeny"),
     ("AC3-01", "AC3", "app", "GetSecretValue", {"SecretName": "%s/dev/db_password" % PREFIX}, "Allow"),
     ("AC3-02", "AC3", "app", "GetSecretValue", {"SecretName": "%s/prod/db_password" % PREFIX}, "ImplicitDeny"),
     ("AC3-03", "AC3", "app", "PutSecretValue", {"SecretName": "%s/dev/db_password" % PREFIX, "SecretData": "<redacted>"}, "ImplicitDeny"),
     ("AC3-04", "AC3", "app", "Decrypt", {"KeyId": KEY_IDS["data"]}, "Allow"),
+]
+
+# 边界说明用例：不属于任何 AC 的判定对象，只用于说明「未被允许的动作一律 ImplicitDeny」。
+# 单独成组并标注 scope=informational，不计入 AC 的 cases 计数。
+INFO_CASES = [
+    ("B-01", "AC2", "ops", "Decrypt", {"KeyId": KEY_IDS["data"]}, "ImplicitDeny"),
 ]
 
 AC_TITLES = {
@@ -58,7 +63,7 @@ def status_for(decision):
     return 200 if decision == "Allow" else 403
 
 
-def run_cases(transport, cases, documents, region, account):
+def run_cases(transport, cases, documents, region, account, scope="ac"):
     """逐条执行用例，返回结构化记录。"""
     gateway = gateway_module.PolicyGateway(documents, region=region, account_id=account)
     records = []
@@ -73,6 +78,7 @@ def run_cases(transport, cases, documents, region, account):
         record = {
             "case": case_id,
             "ac": ac,
+            "scope": scope,
             "role": role,
             "principal": profile["access_key_id"],
             "action": action,
@@ -92,32 +98,47 @@ def run_cases(transport, cases, documents, region, account):
     return records
 
 
-def render_log(ac, records, header_lines):
-    """按固定字段把一组调用记录渲染成文本日志。"""
+def _render_record(lines, record):
+    """渲染单条记录（固定字段）。"""
+    lines.append("case=%s" % record["case"])
+    lines.append("  scope=%s" % record.get("scope", "ac"))
+    lines.append("  role=%s principal=%s" % (record["role"], record["principal"]))
+    lines.append("  action=%s permission=%s" % (record["action"], record["permission"]))
+    lines.append("  resource=%s" % record["resource"])
+    request = record["request"]
+    business = "&".join("%s=%s" % (key, value) for key, value in sorted(request["business_params"].items()))
+    lines.append("  request=POST https://%s/ %s Action=%s Version=%s SignatureMethod=%s SignatureVersion=%s" % (
+        request["host"], business, record["action"], kms_openapi.API_VERSION, request["signature_method"], "1.0"))
+    lines.append("  authorization=%s auth_style=%s timestamp=%s" % (
+        request["authorization"], request.get("auth_style", "unknown"), request["timestamp"]))
+    lines.append("  http_status=%d" % record["http_status"])
+    lines.append("  error_code=%s" % (record["error_code"] or "-"))
+    lines.append("  request_id=%s" % record["request_id"])
+    lines.append("  decision=%s matched_statement=%s" % (record["actual"], record["matched_statement"]))
+    lines.append("  expected=%s result=%s" % (record["expected"], "PASS" if record["ok"] else "FAIL"))
+    lines.append("  response_body=%s" % json.dumps(record["response_body"], ensure_ascii=False, sort_keys=True))
+    lines.append("")
+
+
+def render_log(ac, records, header_lines, info_records=(), info_note=None):
+    """按固定字段把一组调用记录渲染成文本日志；边界说明用例单独成段且不计入 AC 计数。"""
     lines = list(header_lines)
     lines.append("")
     for record in records:
-        lines.append("case=%s" % record["case"])
-        lines.append("  role=%s principal=%s" % (record["role"], record["principal"]))
-        lines.append("  action=%s permission=%s" % (record["action"], record["permission"]))
-        lines.append("  resource=%s" % record["resource"])
-        request = record["request"]
-        business = "&".join("%s=%s" % (key, value) for key, value in sorted(request["business_params"].items()))
-        lines.append("  request=POST https://%s/ %s Action=%s Version=%s SignatureMethod=%s SignatureVersion=%s" % (
-            request["host"], business, record["action"], kms_openapi.API_VERSION, request["signature_method"], "1.0"))
-        lines.append("  authorization=%s auth_style=%s timestamp=%s" % (
-            request["authorization"], request.get("auth_style", "unknown"), request["timestamp"]))
-        lines.append("  http_status=%d" % record["http_status"])
-        lines.append("  error_code=%s" % (record["error_code"] or "-"))
-        lines.append("  request_id=%s" % record["request_id"])
-        lines.append("  decision=%s matched_statement=%s" % (record["actual"], record["matched_statement"]))
-        lines.append("  expected=%s result=%s" % (record["expected"], "PASS" if record["ok"] else "FAIL"))
-        lines.append("  response_body=%s" % json.dumps(record["response_body"], ensure_ascii=False, sort_keys=True))
-        lines.append("")
+        _render_record(lines, record)
     failed = sum(1 for record in records if not record["ok"])
     lines.append("RESULT: %s cases=%d failed=%d" % ("PASS" if failed == 0 else "FAIL", len(records), failed))
+    info_failed = 0
+    if info_records:
+        lines.append("")
+        lines.append(info_note or "# 边界说明用例（scope=informational）：不属于本 AC 的判定对象，不计入上面 cases 计数")
+        lines.append("")
+        for record in info_records:
+            _render_record(lines, record)
+        info_failed = sum(1 for record in info_records if not record["ok"])
+        lines.append("INFO: %s cases=%d failed=%d" % ("PASS" if info_failed == 0 else "FAIL", len(info_records), info_failed))
     lines.append("")
-    return "\n".join(lines), failed
+    return "\n".join(lines), failed + info_failed
 
 
 def write(path, text):
@@ -131,13 +152,14 @@ def main(argv=None):
     parser.add_argument("--root", default=str(DEFAULT_ROOT), help="仓库根目录")
     parser.add_argument("--mode", default="stub", choices=["stub", "live"], help="传输层：本地协议网关 / 真实端点")
     parser.add_argument("--role", default="app", choices=["app", "ops"], help="live 模式下用哪个角色的凭据")
+    parser.add_argument("--region", default=ram_boundary_check.REGION, help="RegionId（默认 cn-hangzhou）")
     parser.add_argument("--probe", action="store_true", help="向真实端点发一次探测请求并记录真实返回")
     parser.add_argument("--negative-control", action="store_true", help="删掉显式 Deny 后重跑，验证判定会翻转")
     parser.add_argument("--out", default=None, help="live / probe 模式的输出路径")
     args = parser.parse_args(argv)
 
     root = Path(args.root).resolve()
-    region = ram_boundary_check.REGION
+    region = args.region
     account = ram_boundary_check.ACCOUNT_ID
     rendered = render_policies.render_environment(root, "dev", region, account)
     documents = {role: rendered[role][1] for role in rendered}
@@ -238,14 +260,16 @@ def main(argv=None):
 
     transport = kms_openapi.StubTransport(gateway_module.PolicyGateway(documents, region=region, account_id=account))
     records = run_cases(transport, CASES, documents, region, account)
+    info_records = run_cases(transport, INFO_CASES, documents, region, account, scope="informational")
     json_path = root / "evidence" / "ac-invocations.json"
     json_path.parent.mkdir(parents=True, exist_ok=True)
-    json_path.write_text(json.dumps({"generated": now, "transport": "stub", "region": region, "account_id": account, "cases": records}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    json_path.write_text(json.dumps({"generated": now, "transport": "stub", "region": region, "account_id": account, "cases": records, "informational": info_records}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("wrote %s" % json_path)
 
     failed_total = 0
     for ac in ("AC2", "AC3"):
         subset = [record for record in records if record["ac"] == ac]
+        info_subset = [record for record in info_records if record["ac"] == ac]
         header = [
             "# %s" % AC_TITLES[ac],
             "# command: python scripts/ac_cloud_call.py --mode stub",
@@ -254,12 +278,16 @@ def main(argv=None):
             "# client: scripts/kms_openapi.py（KMS OpenAPI RPC，Version %s，SignatureVersion 1.0）" % kms_openapi.API_VERSION,
             "# 字段：role / action / resource / expected / decision / http_status / error_code / request_id / matched_statement / result",
         ]
-        text, failed = render_log(ac, subset, header)
+        note = ("# 边界说明用例（scope=informational）：运维角色对 cmk_data 没有任何 Allow，"
+                "因此该请求是 ImplicitDeny；这不是 AC2 的判定对象（AC2 只要求 cmk_app 的显式 Deny），"
+                "也不计入上面的 cases 计数。") if ac == "AC2" else None
+        text, failed = render_log(ac, subset, header, info_subset, note)
         name = "10-ac2-ops-decrypt-cmk-app.log" if ac == "AC2" else "11-ac3-app-secret-scope.log"
         write(root / "evidence" / name, text)
         failed_total += failed
 
-    print("RESULT: %s cases=%d failed=%d" % ("PASS" if failed_total == 0 else "FAIL", len(records), failed_total))
+    print("RESULT: %s cases=%d failed=%d informational=%d" % (
+        "PASS" if failed_total == 0 else "FAIL", len(records), failed_total, len(info_records)))
     return 0 if failed_total == 0 else 1
 
 

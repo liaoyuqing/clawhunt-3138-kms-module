@@ -1,17 +1,17 @@
 # 真实云端点探测：同一客户端对 kms.cn-hangzhou.aliyuncs.com 发起的一次真实请求
 # command: python scripts/ac_cloud_call.py --probe
-# generated: 2026-12-12T00:54:08+0800
+# generated: 2026-12-12T01:39:25+0800
 # transport: https（真实端点，真实 TLS，真实响应头）
 # 说明：合成身份不是账号密钥，云端返回的是凭据错误而非授权结果；本条只证明
 #      端点、签名与响应解析链路真实可用，授权结论需要真实角色凭据（见 --mode live）。
 
 role=ops principal=stub-principal-ops
 request=POST https://kms.cn-hangzhou.aliyuncs.com/ Action=DescribeKey Version=2016-01-20 SignatureMethod=HMAC-SHA1
-authorization=acs stub-principal-ops:q/XALRIwPPXu... auth_style=query-parameter timestamp=2026-12-11T16:54:08Z
+authorization=acs stub-principal-ops:cfhoZnnE4UFl... auth_style=query-parameter timestamp=2026-12-11T17:39:25Z
 http_status=404
 error_code=InvalidAccessKeyId.NotFound
-request_id=54b09350-740e-4b48-8abc-501ba6b37022
-response_headers={"content-type": "application/json", "date": "Fri, 11 Dec 2026 16:54:10 GMT", "server": "Tengine/2.5.7_20220713195920"}
-response_body={"Code": "InvalidAccessKeyId.NotFound", "HttpStatus": 404, "Message": "The Access Key ID provided does not exist in our records.", "RequestId": "54b09350-740e-4b48-8abc-501ba6b37022"}
+request_id=a63ab6b3-d016-4be3-85f8-088fca5adcc8
+response_headers={"content-type": "application/json", "date": "Fri, 11 Dec 2026 17:39:27 GMT", "server": "Tengine/2.5.7_20220713195920"}
+response_body={"Code": "InvalidAccessKeyId.NotFound", "HttpStatus": 404, "Message": "The Access Key ID provided does not exist in our records.", "RequestId": "a63ab6b3-d016-4be3-85f8-088fca5adcc8"}
 
 RESULT: PASS https_status=404

@@ -119,5 +119,24 @@ class GatewayTest(unittest.TestCase):
                          self.gateway.resource_for("Decrypt", {"KeyId": render_policies.SAMPLE_KEY_IDS["app"]}))
 
 
+class AcceptanceCaseGroupingTest(unittest.TestCase):
+    """AC2 的判定对象只有 cmk_app 的显式 Deny；数据密钥边界用例单独成组，不计入 AC 计数。"""
+
+    def setUp(self):
+        import ac_cloud_call
+
+        self.module = ac_cloud_call
+
+    def test_ac2_cases_are_only_the_explicit_deny_pair(self):
+        ac2 = [case for case in self.module.CASES if case[1] == "AC2"]
+        self.assertEqual(["AC2-01", "AC2-02"], [case[0] for case in ac2])
+        self.assertEqual(["Decrypt", "ScheduleKeyDeletion"], [case[3] for case in ac2])
+
+    def test_data_key_probe_is_informational_and_not_an_ac_case(self):
+        self.assertNotIn("AC2-03", [case[0] for case in self.module.CASES])
+        self.assertEqual(1, len(self.module.INFO_CASES))
+        self.assertEqual("AC2", self.module.INFO_CASES[0][1])
+
+
 if __name__ == "__main__":
     unittest.main()
