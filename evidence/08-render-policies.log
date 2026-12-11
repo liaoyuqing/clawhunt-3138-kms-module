@@ -1,8 +1,8 @@
 # command: python scripts/render_policies.py
-# generated: 2026-12-11T21:51:15+08:00
+# generated: 2026-12-12T00:54:07+08:00
 渲染 RAM 策略模板（素材：modules/kms/policies/*.json.tftpl）
-root: E:\AI接单\Clawhunt-2\delivery\work\3138\release
-output: E:\AI接单\Clawhunt-2\delivery\work\3138\release\modules\kms\policies\rendered
+root: E:\AI接单\Clawhunt-2\delivery\work\3138\release-r4
+output: E:\AI接单\Clawhunt-2\delivery\work\3138\release-r4\modules\kms\policies\rendered
 
 [PASS] dev/app    statements=2 allow=2 deny=0 -> modules\kms\policies\rendered\dev\app_policy.json
 [PASS] dev/ops    statements=3 allow=2 deny=1 -> modules\kms\policies\rendered\dev\ops_policy.json
@@ -10,4 +10,4 @@ output: E:\AI接单\Clawhunt-2\delivery\work\3138\release\modules\kms\policies\r
 [PASS] prod/ops   statements=3 allow=2 deny=1 -> modules\kms\policies\rendered\prod\ops_policy.json
 
 RESULT: PASS environments=2 documents=4
-RENDER_EXIT=0
+CHECK_EXIT=0

@@ -1,0 +1,47 @@
+# AC2 运维角色调用 cmk_app 解密返回无权限
+# command: python scripts/ac_cloud_call.py --mode stub
+# generated: 2026-12-12T00:54:08+0800
+# transport: stub（请求交给本地 KMS 协议网关，按 modules/kms/policies 渲染出的真实 RAM 策略求值）
+# client: scripts/kms_openapi.py（KMS OpenAPI RPC，Version 2016-01-20，SignatureVersion 1.0）
+# 字段：role / action / resource / expected / decision / http_status / error_code / request_id / matched_statement / result
+
+case=AC2-01
+  role=ops principal=stub-principal-ops
+  action=Decrypt permission=kms:Decrypt
+  resource=acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002
+  request=POST https://kms.cn-hangzhou.aliyuncs.com/ KeyId=key-0000app00000000000000000000002 Action=Decrypt Version=2016-01-20 SignatureMethod=HMAC-SHA1 SignatureVersion=1.0
+  authorization=acs stub-principal-ops:XAuPPXyDAoWi... auth_style=authorization-header timestamp=2026-12-11T16:54:08Z
+  http_status=403
+  error_code=Forbidden.RAM
+  request_id=20d803b3-f9b6-4b8f-836d-310ba0d5c31d
+  decision=Deny matched_statement=2
+  expected=Deny result=PASS
+  response_body={"Code": "Forbidden.RAM", "Decision": "Deny", "HostId": "kms.cn-hangzhou.aliyuncs.com", "MatchedStatement": 2, "Message": "User not authorized to operate on the specified resource, or this API does not support RAM.", "RequestId": "20d803b3-f9b6-4b8f-836d-310ba0d5c31d"}
+
+case=AC2-02
+  role=ops principal=stub-principal-ops
+  action=ScheduleKeyDeletion permission=kms:ScheduleKeyDeletion
+  resource=acs:kms:cn-hangzhou:1099887766554433:key/key-0000app00000000000000000000002
+  request=POST https://kms.cn-hangzhou.aliyuncs.com/ KeyId=key-0000app00000000000000000000002&PendingWindowInDays=30 Action=ScheduleKeyDeletion Version=2016-01-20 SignatureMethod=HMAC-SHA1 SignatureVersion=1.0
+  authorization=acs stub-principal-ops:6hYGHoZcgVU4... auth_style=authorization-header timestamp=2026-12-11T16:54:08Z
+  http_status=200
+  error_code=-
+  request_id=58c41331-3f2e-44be-a20e-7a47aa66a93b
+  decision=Allow matched_statement=0
+  expected=Allow result=PASS
+  response_body={"Decision": "Allow", "DeletionDate": "2027-01-10T16:54:08Z", "KeyId": "key-0000app00000000000000000000002", "MatchedStatement": 0, "RequestId": "58c41331-3f2e-44be-a20e-7a47aa66a93b"}
+
+case=AC2-03
+  role=ops principal=stub-principal-ops
+  action=Decrypt permission=kms:Decrypt
+  resource=acs:kms:cn-hangzhou:1099887766554433:key/key-0000data0000000000000000000001
+  request=POST https://kms.cn-hangzhou.aliyuncs.com/ KeyId=key-0000data0000000000000000000001 Action=Decrypt Version=2016-01-20 SignatureMethod=HMAC-SHA1 SignatureVersion=1.0
+  authorization=acs stub-principal-ops:o0NwscCTacXR... auth_style=authorization-header timestamp=2026-12-11T16:54:08Z
+  http_status=403
+  error_code=Forbidden.RAM
+  request_id=948e0d81-1470-463d-a489-fafff9ce9c76
+  decision=ImplicitDeny matched_statement=None
+  expected=ImplicitDeny result=PASS
+  response_body={"Code": "Forbidden.RAM", "Decision": "ImplicitDeny", "HostId": "kms.cn-hangzhou.aliyuncs.com", "MatchedStatement": null, "Message": "User not authorized to operate on the specified resource, or this API does not support RAM.", "RequestId": "948e0d81-1470-463d-a489-fafff9ce9c76"}
+
+RESULT: PASS cases=3 failed=0

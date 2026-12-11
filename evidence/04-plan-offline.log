@@ -1,7 +1,7 @@
 # command: terraform -chdir=envs/dev plan -input=false -no-color -refresh=false
-# env: ALICLOUD_ACCESS_KEY=offline-plan-placeholder ALICLOUD_SECRET_KEY=offline-plan-placeholder ALICLOUD_REGION=cn-hangzhou
-# note: no real cloud credentials; placeholder creds + -refresh=false + empty state, create-only resources make no API calls; nothing applied
-# generated: 2026-12-11T21:51:13+08:00
+# env: ALICLOUD_ACCESS_KEY=offline-plan-synthetic ALICLOUD_SECRET_KEY=offline-plan-synthetic ALICLOUD_REGION=cn-hangzhou
+# note: 合成凭据（非任何真实账号），-refresh=false 且 state 为空，资源全部是 create-only，plan 阶段不发起创建调用，不 apply
+# generated: 2026-12-12T00:54:07+08:00
 
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:

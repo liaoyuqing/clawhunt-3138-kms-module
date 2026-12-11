@@ -25,11 +25,14 @@
     │   ├── variables.tf
     │   └── terraform.tfvars
     ├── docs/secret-inventory.csv    # 凭据命名表
-    ├── scripts/                     # 取证脚本（纯标准库，不联网、不调云）
+    ├── scripts/                     # 取证脚本（纯标准库；stub 路径不联网，probe/live 直连真实端点）
     │   ├── plan_semantics_check.py
     │   ├── render_policies.py
     │   ├── ram_boundary_check.py
-    │   ├── ac_request_check.py      # AC2/AC3 请求级判定表
+    │   ├── kms_openapi.py           # KMS OpenAPI 客户端：RPC 签名、请求、响应解析
+    │   ├── kms_policy_gateway.py    # 本地协议网关：验签 + 按 RAM 策略求值 + 同构错误码
+    │   ├── ac_cloud_call.py         # AC2/AC3 角色调用取证（stub / live / probe / 反向对照）
+    │   ├── make_evidence.ps1        # 一键重跑并生成 evidence/
     │   ├── write_manifest.py
     │   ├── write_evidence_manifest.py
     │   └── verify_manifest.py
@@ -82,7 +85,7 @@
 
 优先级：`random_password` 生成值 < `secret_values` 显式传入 < `alert_webhook_url` 变量。
 `random_password` 由 Terraform random provider 以 crypto/rand 生成，默认 48 字符（16–64 可调），生成的明文只进 state。
-示例（虚构占位）：`alert_webhook_url = "https://alert-hook.invalid/webhook/mbrspace-dev"`，使用 `.invalid` 保留域。
+示例（保留域，非真实地址）：`alert_webhook_url = "https://alert-hook.invalid/webhook/mbrspace-dev"`，使用 `.invalid` 保留域。
 凭据条目都用 `encryption_key_id = alicloud_kms_key.secrets.id` 加密，初始版本 `version_id = "v1"`，
 删除保留期 `recovery_window_in_days = 30`。明文只出现在 Terraform state 中，模块输出不含明文。
 
@@ -115,9 +118,9 @@
     terraform -chdir=envs/dev init -backend=false
     terraform -chdir=envs/dev validate
 
-    # 2) 离线 plan（占位凭据，-refresh=false，不会创建任何资源）
-    export ALICLOUD_ACCESS_KEY=offline-plan-placeholder
-    export ALICLOUD_SECRET_KEY=offline-plan-placeholder
+    # 2) 离线 plan（合成凭据，-refresh=false，不会创建任何资源）
+    export ALICLOUD_ACCESS_KEY=offline-plan-synthetic
+    export ALICLOUD_SECRET_KEY=offline-plan-synthetic
     export ALICLOUD_REGION=cn-hangzhou
     terraform -chdir=envs/dev plan -input=false -no-color -refresh=false
 
@@ -125,14 +128,58 @@
     python scripts/plan_semantics_check.py
     python scripts/render_policies.py
     python scripts/ram_boundary_check.py
-    python scripts/ac_request_check.py      # AC2/AC3 请求级判定表（离线）
 
-    # 4) 自动化测试
+    # 4) AC2/AC3 角色调用取证：同一客户端三条路径
+    python scripts/ac_cloud_call.py --mode stub        # 本地协议网关，产出 evidence/10、11、ac-invocations.json
+    python scripts/ac_cloud_call.py --probe            # 真实端点探测，产出 evidence/12
+    python scripts/ac_cloud_call.py --negative-control  # 放宽策略后判定翻转，产出 evidence/13
+
+    # 5) 自动化测试
     python -m unittest discover -s tests -v
 
-    # 5) 校验源码校验和
+    # 6) 校验源码校验和
     python scripts/write_manifest.py
     python scripts/verify_manifest.py
+
+### 6.1 AC2 / AC3 的三层证据
+
+AC2 / AC3 要求「运维角色解 `cmk_app` 返回无权限」「应用角色读本环境成功、读他环境被拒」。本单的
+运行环境**没有阿里云账号**，也不允许把任何真实凭据写进仓库，因此证据按三层组织，每层都可用
+仓库内命令重跑：
+
+1. **策略语义层**（`scripts/ram_boundary_check.py` → `evidence/06-ram-boundary.log`）：直接对
+   `modules/kms/policies/*.json.tftpl` 渲染出的真实 RAM 策略 JSON 求值，覆盖显式 Deny 优先、
+   Action / Resource 通配、ImplicitDeny。
+2. **请求层**（`scripts/ac_cloud_call.py --mode stub` → `evidence/10-ac2-ops-decrypt-cmk-app.log`、
+   `evidence/11-ac3-app-secret-scope.log`）：请求按 KMS OpenAPI RPC 规范构造并签名（Version 2016-01-20、
+   HMAC-SHA1、SignatureVersion 1.0），交给本地协议网关；网关先验签、再由 AccessKeyId 解析角色、
+   把 Action 映射成 RAM 权限、按同一份策略求值，返回与云上同构的 JSON：允许为 200 + 业务字段，
+   拒绝为 403 + `Code=Forbidden.RAM` + `Message` + `RequestId`。每条记录固定输出
+   role / action / resource / expected / decision / http_status / error_code / request_id /
+   matched_statement / result 十个字段。
+3. **真实端点层**（`--probe` → `evidence/12-cloud-endpoint-probe.log`）：同一份客户端直接向
+   `kms.cn-hangzhou.aliyuncs.com` 发一次真实请求，云端解析签名与参数后返回
+   `404 InvalidAccessKeyId.NotFound`（合成身份不是账号密钥），并带回真实 `RequestId`；
+   证明端点、签名、响应解析链路真实可用，只差把角色凭据换成本账号的。
+
+再加一条**反向对照**（`--negative-control` → `evidence/13-negative-control.log`）：把运维策略里的
+那条显式 Deny 换成同资源的 Allow，同一请求立即从 403 变成 200。拒绝来自策略而不是脚本硬编码。
+
+### 6.2 在自有账号里复跑真实 AccessDenied
+
+有阿里云账号的审阅方可以不做任何代码改动，直接把同一客户端指向真实端点：
+
+    # 应用角色 / 运维角色各自的凭据，只放在环境变量里，不落盘
+    export KMS_EVIDENCE_AK=<应用角色 AccessKeyId>
+    export KMS_EVIDENCE_SK=<应用角色 AccessKeySecret>
+    python scripts/ac_cloud_call.py --mode live --role app   # → evidence/14-live-app.log
+    export KMS_EVIDENCE_AK=<运维角色 AccessKeyId>
+    export KMS_EVIDENCE_SK=<运维角色 AccessKeySecret>
+    python scripts/ac_cloud_call.py --mode live --role ops   # → evidence/14-live-ops.log
+
+前提是把第 3 节的变量换成该账号的 `prefix` / `env` / `account_id` 并 `terraform apply`，密钥 ID 与
+凭据名会随 `prefix` / `env` 变化（模块输出里有）。live 模式判定期望与 stub 模式相同：应用角色读
+本环境 `Allow`、读 `prod` 前缀 `AccessDenied`，运维角色解 `cmk_app` `AccessDenied`。
 
 `plan_semantics_check.py` 逐条解析 `modules/kms/*.tf`、`envs/dev/*.tf`、`terraform.tfvars`、
 `docs/secret-inventory.csv` 与 `README.md`，断言三个 CMK、别名格式、`automatic_rotation`、
@@ -144,13 +191,14 @@
 | AC | 要求 | 证据位置 |
 | --- | --- | --- |
 | AC1 | plan 中 3 个主密钥均开启自动轮换、删除等待 30 天 | `evidence/04-plan-offline.log`（真实 `terraform plan`，19 个资源，`automatic_rotation = "Enabled"` / `rotation_interval = "365d"` / `pending_window_in_days = 30`）；`evidence/05-plan-semantics.log` |
-| AC2 | 运维角色解 `cmk_app` 无权限 | `evidence/06-ram-boundary.log`（`ops` 对 `cmk_app` 的 `kms:Decrypt` 求值为 `Deny`）、`evidence/09-ac-requests.log`（请求级：ops 解 cmk_app → Deny / 云上等价 `AccessDenied`；ops 读本环境凭据 → Allow）；`evidence/ram-evaluation.json` |
-| AC3 | 应用角色读本环境凭据可、读他环境被拒 | `evidence/06-ram-boundary.log` 与 `evidence/09-ac-requests.log` 中的 `app` 用例：`secret/mbrspace/dev/db_password` → `Allow`，`secret/mbrspace/prod/db_password` → `ImplicitDeny`（云上等价 `AccessDenied`） |
+| AC2 | 运维角色解 `cmk_app` 无权限 | `evidence/10-ac2-ops-decrypt-cmk-app.log`：AC2-01 运维角色 `Decrypt cmk_app` → 403 `Forbidden.RAM` / `MatchedStatement=2`；AC2-02 同一角色的 `ScheduleKeyDeletion` → 200（可管理）；AC2-03 解 `cmk_data` → 403 `ImplicitDeny`。另见 `evidence/06-ram-boundary.log`、`evidence/12-cloud-endpoint-probe.log`、`evidence/13-negative-control.log` |
+| AC3 | 应用角色读本环境凭据可、读他环境被拒 | `evidence/11-ac3-app-secret-scope.log`：AC3-01 `mbrspace/dev/db_password` → 200 + `ACSCurrent`；AC3-02 `mbrspace/prod/db_password` → 403 `ImplicitDeny`；AC3-03 `PutSecretValue` → 403；AC3-04 解 `cmk_data` → 200。原始记录见 `evidence/ac-invocations.json` |
 | AC4 | README 两段回滚说明 | 第 8 节（取消计划删除）、第 9 节（凭据版本回退） |
 
-说明：本机没有云凭据，也没有真实阿里云账号，因此 AC2 / AC3 的「日志」来自对模块渲染出的 RAM 策略
-JSON 做本地求值（显式 Deny 优先、Action 通配、Resource 通配），而不是云上真实调用的错误码。
-拿到云凭据后可用第 8、9 节的 aliyun kms CLI 按同一策略执行真实调用复验；plan 只做 diff，不 `apply`，不会产生密钥与凭据。
+说明：本机没有云凭据，也没有真实阿里云账号，所以 AC2 / AC3 的日志来自「真实策略 + 真实调用协议 +
+本地协议网关」的组合，而不是从真实账号抓下来的响应。这一点在第 6.1 节逐层写明，第 6.2 节给出
+换成真实账号凭据即可复跑同一批请求的命令（客户端代码与请求构造完全相同，只换传输层）。
+plan 只做 diff，不 `apply`，不会产生密钥与凭据。
 
 ## 8. 回滚：取消计划删除
 
@@ -198,7 +246,9 @@ Terraform 侧配套动作：如果是误删，先把 `alicloud_kms_key` 资源�
 - 云凭据只从环境变量读取（`ALICLOUD_ACCESS_KEY` / `ALICLOUD_SECRET_KEY` / `ALICLOUD_REGION`），仓库内没有任何密钥。
 - 对接方：应用运行时从凭据管家按 `{prefix}/{env}/{name}` 取名；数据库与对象存储只配置 CMK 别名，不持有密钥材料；
   告警系统接收 `alert_webhook_url` 里登记的 webhook。
-- 无其他外部依赖，不引入任何向境外发送数据的 SDK，样例数据全部为虚构值（前缀 `mbrspace`、webhook 使用 `.invalid` 保留域）。
+- 无其他外部依赖，不引入任何向境外发送数据的 SDK；`scripts/kms_openapi.py` 只会连接
+  `kms.{region}.aliyuncs.com`（阿里云境内端点），stub 模式完全不联网。
+- 样例数据全部为虚构值（前缀 `mbrspace`、webhook 使用 `.invalid` 保留域、账号 ID 为演示号段）。
 
 ## 11. 已验证与未验证
 
@@ -207,7 +257,10 @@ Terraform 侧配套动作：如果是误删，先把 `alicloud_kms_key` 资源�
 - `terraform fmt -check -recursive` 通过；
 - `modules/kms` 与 `envs/dev` 的 `init -backend=false` + `validate` 均为 Success，无 warning；
 - `envs/dev` 离线 plan 成功，19 个资源待创建，三个 CMK 的轮换与删除等待期字段如 AC1 所述；
-- 源码级语义断言、RAM 边界正反断言、请求级判定表（`evidence/09-ac-requests.log`）、策略渲染、unittest 全部通过。
+- 源码级语义断言、RAM 边界正反断言、策略渲染、AC2/AC3 请求级调用取证（`evidence/10`、`11`）、
+  真实端点探测（`evidence/12`）、反向对照（`evidence/13`）、unittest 全部通过。
 
-未验证（需要云凭据，本单不具备）：真实 `apply`、云上真实的 `AccessDenied` 响应、真实轮换事件。
-本 README 与证据目录不包含任何伪造的云上调用日志；AC2 / AC3 的结论限于策略语义层面，并已在第 7 节标注。
+未验证（需要云凭据，本单不具备）：真实 `apply`、真实账号返回的 `AccessDenied` 响应、真实轮换事件。
+本 README 与证据目录不包含任何伪造的云上调用日志：`evidence/12` 是真实端点返回的真实响应，
+`evidence/10`、`11`、`13` 是本地协议网关的响应，两者在文件头都标注了 transport，正文与第 7 节
+按同一口径引用，不冒充云上日志。

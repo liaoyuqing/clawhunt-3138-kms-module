@@ -1,12 +1,6 @@
 # command: python -m unittest discover -s tests -v
-# generated: 2026-12-11T21:51:15+08:00
-python.exe : test_inventory_has_five_rows (test_docs.DocsTest.test_inventory_has_five_rows) ... ok
-At D:\tf3138\make_evidence.ps1:54 char:9
-+ $out = (& python -m unittest discover -s tests -v 2>&1 | Out-String); ...
-+         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (test_inventory_...ve_rows) ... ok:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
+# generated: 2026-12-12T00:54:09+08:00
+test_inventory_has_five_rows (test_docs.DocsTest.test_inventory_has_five_rows) ... ok
 test_no_real_domains (test_docs.DocsTest.test_no_real_domains) ... ok
 test_outputs_do_not_expose_secret_data (test_docs.DocsTest.test_outputs_do_not_expose_secret_data) ... ok
 test_readme_documents_all_variables (test_docs.DocsTest.test_readme_documents_all_variables) ... ok
@@ -14,20 +8,30 @@ test_readme_documents_naming_rule (test_docs.DocsTest.test_readme_documents_nami
 test_readme_has_test_commands (test_docs.DocsTest.test_readme_has_test_commands) ... ok
 test_readme_required_sections (test_docs.DocsTest.test_readme_required_sections) ... ok
 test_readme_rollback_commands (test_docs.DocsTest.test_readme_rollback_commands) ... ok
-test_manifest_excludes_evidence_and_itself (test_manifest.ManifestTest.test_manifest_excludes_evidence_and_itself) ... 
-ok
+test_app_can_decrypt_data_key (test_kms_openapi.GatewayTest.test_app_can_decrypt_data_key) ... ok
+test_app_cannot_read_other_environment_secret (test_kms_openapi.GatewayTest.test_app_cannot_read_other_environment_secret) ... ok
+test_app_cannot_write_secret (test_kms_openapi.GatewayTest.test_app_cannot_write_secret) ... ok
+test_app_reads_own_environment_secret (test_kms_openapi.GatewayTest.test_app_reads_own_environment_secret) ... ok
+test_ops_can_schedule_key_deletion (test_kms_openapi.GatewayTest.test_ops_can_schedule_key_deletion) ... ok
+test_ops_cannot_decrypt_app_key (test_kms_openapi.GatewayTest.test_ops_cannot_decrypt_app_key) ... ok
+test_resource_mapping_uses_arn_suffix (test_kms_openapi.GatewayTest.test_resource_mapping_uses_arn_suffix) ... ok
+test_tampered_signature_is_rejected (test_kms_openapi.GatewayTest.test_tampered_signature_is_rejected) ... ok
+test_unknown_principal_is_rejected_like_the_cloud (test_kms_openapi.GatewayTest.test_unknown_principal_is_rejected_like_the_cloud) ... ok
+test_build_params_carries_common_fields_only (test_kms_openapi.SigningTest.test_build_params_carries_common_fields_only) ... ok
+test_canonicalized_query_sorted_and_without_signature (test_kms_openapi.SigningTest.test_canonicalized_query_sorted_and_without_signature) ... ok
+test_percent_encode_escapes_reserved_characters (test_kms_openapi.SigningTest.test_percent_encode_escapes_reserved_characters) ... ok
+test_signature_is_stable_for_fixed_input (test_kms_openapi.SigningTest.test_signature_is_stable_for_fixed_input) ... ok
+test_string_to_sign_shape (test_kms_openapi.SigningTest.test_string_to_sign_shape) ... ok
+test_manifest_excludes_evidence_and_itself (test_manifest.ManifestTest.test_manifest_excludes_evidence_and_itself) ... ok
 test_manifest_exists_and_covers_sources (test_manifest.ManifestTest.test_manifest_exists_and_covers_sources) ... ok
 test_manifest_has_no_duplicates (test_manifest.ManifestTest.test_manifest_has_no_duplicates) ... ok
 test_manifest_hashes_match (test_manifest.ManifestTest.test_manifest_hashes_match) ... ok
 test_alias_naming (test_plan_semantics.PlanSemanticsTest.test_alias_naming) ... ok
 test_all_checks_pass (test_plan_semantics.PlanSemanticsTest.test_all_checks_pass) ... ok
 test_check_ids_unique (test_plan_semantics.PlanSemanticsTest.test_check_ids_unique) ... ok
-test_inventory_lists_five_credentials (test_plan_semantics.PlanSemanticsTest.test_inventory_lists_five_credentials) ...
- ok
-test_negative_control_missing_readme_section_is_detected (test_plan_semantics.PlanSemanticsTest.test_negative_control_m
-issing_readme_section_is_detected) ... ok
-test_negative_control_zero_rotation_is_detected (test_plan_semantics.PlanSemanticsTest.test_negative_control_zero_rotat
-ion_is_detected) ... ok
+test_inventory_lists_five_credentials (test_plan_semantics.PlanSemanticsTest.test_inventory_lists_five_credentials) ... ok
+test_negative_control_missing_readme_section_is_detected (test_plan_semantics.PlanSemanticsTest.test_negative_control_missing_readme_section_is_detected) ... ok
+test_negative_control_zero_rotation_is_detected (test_plan_semantics.PlanSemanticsTest.test_negative_control_zero_rotation_is_detected) ... ok
 test_rotation_default_365_days (test_plan_semantics.PlanSemanticsTest.test_rotation_default_365_days) ... ok
 test_three_cmks_present (test_plan_semantics.PlanSemanticsTest.test_three_cmks_present) ... ok
 test_app_policy_actions (test_policies_render.PoliciesRenderTest.test_app_policy_actions) ... ok
@@ -35,31 +39,23 @@ test_app_policy_cannot_manage_keys (test_policies_render.PoliciesRenderTest.test
 test_app_policy_covers_three_keys (test_policies_render.PoliciesRenderTest.test_app_policy_covers_three_keys) ... ok
 test_missing_variable_raises (test_policies_render.PoliciesRenderTest.test_missing_variable_raises) ... ok
 test_no_leftover_interpolation (test_policies_render.PoliciesRenderTest.test_no_leftover_interpolation) ... ok
-test_ops_policy_only_denies_app_decrypt (test_policies_render.PoliciesRenderTest.test_ops_policy_only_denies_app_decryp
-t) ... ok
-test_secret_prefix_is_environment_scoped (test_policies_render.PoliciesRenderTest.test_secret_prefix_is_environment_sco
-ped) ... ok
-test_validate_document_reports_bad_effect (test_policies_render.PoliciesRenderTest.test_validate_document_reports_bad_e
-ffect) ... ok
+test_ops_policy_only_denies_app_decrypt (test_policies_render.PoliciesRenderTest.test_ops_policy_only_denies_app_decrypt) ... ok
+test_secret_prefix_is_environment_scoped (test_policies_render.PoliciesRenderTest.test_secret_prefix_is_environment_scoped) ... ok
+test_validate_document_reports_bad_effect (test_policies_render.PoliciesRenderTest.test_validate_document_reports_bad_effect) ... ok
 test_ac2_ops_cannot_decrypt_app_key (test_ram_boundary.RamBoundaryTest.test_ac2_ops_cannot_decrypt_app_key) ... ok
-test_ac2_ops_cannot_generate_data_key_on_app_key (test_ram_boundary.RamBoundaryTest.test_ac2_ops_cannot_generate_data_k
-ey_on_app_key) ... ok
-test_ac3_app_cannot_read_other_env_secret (test_ram_boundary.RamBoundaryTest.test_ac3_app_cannot_read_other_env_secret)
- ... ok
+test_ac2_ops_cannot_generate_data_key_on_app_key (test_ram_boundary.RamBoundaryTest.test_ac2_ops_cannot_generate_data_key_on_app_key) ... ok
+test_ac3_app_cannot_read_other_env_secret (test_ram_boundary.RamBoundaryTest.test_ac3_app_cannot_read_other_env_secret) ... ok
 test_ac3_app_reads_own_env_secret (test_ram_boundary.RamBoundaryTest.test_ac3_app_reads_own_env_secret) ... ok
-test_action_case_insensitive_and_wildcard (test_ram_boundary.RamBoundaryTest.test_action_case_insensitive_and_wildcard)
- ... ok
+test_action_case_insensitive_and_wildcard (test_ram_boundary.RamBoundaryTest.test_action_case_insensitive_and_wildcard) ... ok
 test_all_cases_pass (test_ram_boundary.RamBoundaryTest.test_all_cases_pass) ... ok
 test_deny_precedence_over_allow (test_ram_boundary.RamBoundaryTest.test_deny_precedence_over_allow) ... ok
-test_negative_control_removing_deny_would_allow (test_ram_boundary.RamBoundaryTest.test_negative_control_removing_deny_
-would_allow) ... ok
+test_negative_control_removing_deny_would_allow (test_ram_boundary.RamBoundaryTest.test_negative_control_removing_deny_would_allow) ... ok
 test_ops_can_manage_but_not_read (test_ram_boundary.RamBoundaryTest.test_ops_can_manage_but_not_read) ... ok
 test_resource_wildcard_is_anchored (test_ram_boundary.RamBoundaryTest.test_resource_wildcard_is_anchored) ... ok
-test_unrelated_action_is_implicit_deny (test_ram_boundary.RamBoundaryTest.test_unrelated_action_is_implicit_deny) ... o
-k
+test_unrelated_action_is_implicit_deny (test_ram_boundary.RamBoundaryTest.test_unrelated_action_is_implicit_deny) ... ok
 
 ----------------------------------------------------------------------
-Ran 39 tests in 0.151s
+Ran 53 tests in 0.153s
 
 OK
 UNITTEST_EXIT=0
